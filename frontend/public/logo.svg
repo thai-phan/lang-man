@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none" role="img" aria-label="LangMan logo">
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="#0071E3" />
+  <path
+    d="M64 42C57.5 37 47.5 34 36 34C33.791 34 32 35.791 32 38V86C32 88.209 33.791 90 36 90C47.5 90 57.5 93 64 98C70.5 93 80.5 90 92 90C94.209 90 96 88.209 96 86V38C96 35.791 94.209 34 92 34C80.5 34 70.5 37 64 42Z"
+    stroke="#FFFFFF"
+    stroke-width="6.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M64 42V98"
+    stroke="#FFFFFF"
+    stroke-width="6.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+</svg>
