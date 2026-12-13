@@ -4,10 +4,10 @@ import {
   BrainCircuit,
   Languages,
   Layers,
-  Moon,
   PanelLeftClose,
   PanelLeftOpen,
-  Sun,
+  Settings,
+  X,
 } from 'lucide-react';
 import {
   createIdiom,
@@ -44,6 +44,12 @@ export function App() {
     if (typeof window === 'undefined') return false;
     return window.localStorage.getItem('langman-sidebar-collapsed') === 'true';
   });
+  const [autoTranslate, setAutoTranslate] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return true;
+    const saved = window.localStorage.getItem('langman-auto-translate');
+    return saved === null ? true : saved === 'true';
+  });
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [idioms, setIdioms] = useState<IdiomWithProgress[]>([]);
   const [stats, setStats] = useState<Stats | null>(null);
   const [loading, setLoading] = useState(true);
@@ -61,6 +67,10 @@ export function App() {
   useEffect(() => {
     window.localStorage.setItem('langman-sidebar-collapsed', String(sidebarCollapsed));
   }, [sidebarCollapsed]);
+
+  useEffect(() => {
+    window.localStorage.setItem('langman-auto-translate', String(autoTranslate));
+  }, [autoTranslate]);
 
   const loadAll = useCallback(async () => {
     try {
@@ -193,12 +203,12 @@ export function App() {
           <button
             type="button"
             className="theme-btn"
-            onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
-            aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
-            title={theme === 'dark' ? 'Light Mode' : 'Dark Mode'}
+            onClick={() => setSettingsOpen(true)}
+            aria-label="Open settings"
+            title="Settings"
           >
-            {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
-            {!sidebarCollapsed && <span>{theme === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>}
+            <Settings size={16} />
+            {!sidebarCollapsed && <span>Settings</span>}
           </button>
         </div>
         {!sidebarCollapsed && (
@@ -246,7 +256,7 @@ export function App() {
           </div>
         ) : (
           <main>
-            {tab === 'translate' && <TranslateWorkspace />}
+            {tab === 'translate' && <TranslateWorkspace autoTranslate={autoTranslate} />}
             {tab === 'flashcards' && (
               <FlashcardDeck
                 idioms={deckIdioms}
@@ -273,6 +283,76 @@ export function App() {
           </main>
         )}
       </div>
+
+      {settingsOpen && (
+        <div className="modal-backdrop" onClick={() => setSettingsOpen(false)}>
+          <div
+            className="modal component-box"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="settings-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <span className="component-tag component-corner-tag">SettingsModal</span>
+            <div className="card-header">
+              <h2 id="settings-title" style={{ margin: 0, fontSize: '1.25rem' }}>
+                Settings
+              </h2>
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label="Close settings"
+                onClick={() => setSettingsOpen(false)}
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="settings-list">
+              <div className="setting-row">
+                <div>
+                  <div className="setting-title">Auto-translate</div>
+                  <div className="hint-text">
+                    Automatically translate English text as you type or paste (saved in localStorage)
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={autoTranslate}
+                  className={`switch-btn ${autoTranslate ? 'on' : ''}`}
+                  onClick={() => setAutoTranslate((v) => !v)}
+                >
+                  <span className="switch-thumb" />
+                </button>
+              </div>
+
+              <div className="setting-row">
+                <div>
+                  <div className="setting-title">Theme</div>
+                  <div className="hint-text">Choose Light or Dark appearance</div>
+                </div>
+                <div className="phonetic-mode-pills">
+                  <button
+                    type="button"
+                    className={`mode-pill ${theme === 'light' ? 'active' : ''}`}
+                    onClick={() => setTheme('light')}
+                  >
+                    Light
+                  </button>
+                  <button
+                    type="button"
+                    className={`mode-pill ${theme === 'dark' ? 'active' : ''}`}
+                    onClick={() => setTheme('dark')}
+                  >
+                    Dark
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

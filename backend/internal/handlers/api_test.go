@@ -170,7 +170,7 @@ func TestPronounceWords(t *testing.T) {
 	mux := http.NewServeMux()
 	api.RegisterRoutes(mux)
 
-	body := bytes.NewBufferString(`{"text":"the midnight oil"}`)
+	body := bytes.NewBufferString(`{"text":"the midnight\noil"}`)
 	req := httptest.NewRequest(http.MethodPost, "/api/pronounce", body)
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, req)
@@ -185,6 +185,9 @@ func TestPronounceWords(t *testing.T) {
 	}
 	if len(resp.Words) != 3 {
 		t.Fatalf("expected 3 words, got %d", len(resp.Words))
+	}
+	if len(resp.Lines) != 2 {
+		t.Fatalf("expected 2 lines, got %d", len(resp.Lines))
 	}
 	if resp.Words[0].Phonetic != "/ðə/" || resp.Words[1].Phonetic != "/ˈmɪdˌnaɪt/" {
 		t.Fatalf("unexpected phonetics: %+v", resp.Words)

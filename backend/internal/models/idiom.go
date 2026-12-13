@@ -97,7 +97,13 @@ type WordPronunciation struct {
 	Respellings []string `json:"respellings"`
 }
 
+type PronounceLine struct {
+	Line  string              `json:"line"`
+	Words []WordPronunciation `json:"words"`
+}
+
 type PronounceResponse struct {
 	Words []WordPronunciation `json:"words"`
+	Lines []PronounceLine     `json:"lines"`
 }
 

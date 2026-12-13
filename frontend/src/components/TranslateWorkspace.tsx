@@ -1,22 +1,28 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRightLeft, AudioLines, Check, Copy, Sparkles, Trash2 } from 'lucide-react';
 import { pronounceText, translateText } from '../api';
-import type { WordPronunciation } from '../types';
+import type { PronounceLine, WordPronunciation } from '../types';
 
 type PhoneticMode = 'both' | 'respelling' | 'ipa';
 
 const SAMPLE_TEXT =
   "Before we dive into the budget, let's break the ice. Our team burned the midnight oil last week to hit the nail on the head, and we don't want to cut corners before launch.";
 
-export function TranslateWorkspace() {
+interface TranslateWorkspaceProps {
+  autoTranslate: boolean;
+}
+
+export function TranslateWorkspace({ autoTranslate }: TranslateWorkspaceProps) {
   const [sourceText, setSourceText] = useState('');
   const [translatedText, setTranslatedText] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
   const [showPronunciation, setShowPronunciation] = useState(false);
+  const [byLine, setByLine] = useState(true);
   const [phoneticMode, setPhoneticMode] = useState<PhoneticMode>('respelling');
   const [pronunciations, setPronunciations] = useState<WordPronunciation[]>([]);
+  const [pronounceLines, setPronounceLines] = useState<PronounceLine[]>([]);
   const [loadingPhonetics, setLoadingPhonetics] = useState(false);
   const reqIdRef = useRef(0);
   const phoneticReqIdRef = useRef(0);
@@ -57,17 +63,24 @@ export function TranslateWorkspace() {
       return;
     }
 
+    if (!autoTranslate) {
+      return;
+    }
+
     const timer = window.setTimeout(() => {
       void runTranslate(sourceText);
     }, 450);
 
     return () => window.clearTimeout(timer);
-  }, [sourceText]);
+  }, [sourceText, autoTranslate]);
 
   useEffect(() => {
     if (!showPronunciation || !sourceText.trim()) {
       phoneticReqIdRef.current++;
-      if (!sourceText.trim()) setPronunciations([]);
+      if (!sourceText.trim()) {
+        setPronunciations([]);
+        setPronounceLines([]);
+      }
       setLoadingPhonetics(false);
       return;
     }
@@ -79,10 +92,12 @@ export function TranslateWorkspace() {
         const res = await pronounceText(sourceText);
         if (currentId === phoneticReqIdRef.current) {
           setPronunciations(res.words ?? []);
+          setPronounceLines(res.lines ?? []);
         }
       } catch {
         if (currentId === phoneticReqIdRef.current) {
           setPronunciations([]);
+          setPronounceLines([]);
         }
       } finally {
         if (currentId === phoneticReqIdRef.current) {
@@ -105,53 +120,6 @@ export function TranslateWorkspace() {
 
   return (
     <div className="translate-workspace component-box">
-      <div className="translate-taskbar component-box" role="toolbar" aria-label="Translation taskbar">
-        <span className="component-tag component-corner-tag">TranslateTaskbar</span>
-        <div className="toolbar-group">
-          <button
-            type="button"
-            className="btn"
-            style={{ padding: '6px 11px', fontSize: '0.82rem' }}
-            onClick={() => setSourceText(SAMPLE_TEXT)}
-          >
-            <Sparkles size={14} /> Sample
-          </button>
-          <button
-            type="button"
-            className={`btn btn-toggle ${showPronunciation ? 'active' : ''}`}
-            style={{ padding: '6px 11px', fontSize: '0.82rem' }}
-            onClick={() => setShowPronunciation((v) => !v)}
-          >
-            <AudioLines size={14} /> Cách đọc từng từ
-          </button>
-          <button
-            type="button"
-            className="btn"
-            style={{ padding: '6px 11px', fontSize: '0.82rem' }}
-            disabled={!translatedText}
-            onClick={handleCopy}
-          >
-            {copied ? <Check size={14} /> : <Copy size={14} />}
-            {copied ? 'Copied' : 'Copy'}
-          </button>
-          <button
-            type="button"
-            className="btn"
-            style={{ padding: '6px 11px', fontSize: '0.82rem' }}
-            disabled={!sourceText}
-            onClick={() => setSourceText('')}
-          >
-            <Trash2 size={14} /> Clear
-          </button>
-        </div>
-
-        <div className="toolbar-group">
-          <span className="hint-text">
-            {loading ? 'Translating...' : translatedText ? 'Ready' : 'Idle'}
-          </span>
-        </div>
-      </div>
-
       <div className="translate-grid component-box">
         <span className="component-tag component-corner-tag">TranslateWorkspace</span>
         {/* Left Box: English Input */}
@@ -167,7 +135,7 @@ export function TranslateWorkspace() {
               <button
                 type="button"
                 className="btn"
-                style={{ padding: '6px 10px', fontSize: '0.8rem' }}
+                style={{ padding: '6px 12px', fontSize: '0.8rem', minHeight: 36 }}
                 onClick={() => setSourceText(SAMPLE_TEXT)}
               >
                 <Sparkles size={14} /> Sample
@@ -200,6 +168,14 @@ export function TranslateWorkspace() {
                   {loadingPhonetics && <span style={{ marginRight: 8 }}>Loading...</span>}
                   <button
                     type="button"
+                    className={`mode-pill ${byLine ? 'active' : ''}`}
+                    onClick={() => setByLine((v) => !v)}
+                    title="Hiển thị phonic dưới từng dòng"
+                  >
+                    Theo từng dòng
+                  </button>
+                  <button
+                    type="button"
                     className={`mode-pill ${phoneticMode === 'respelling' ? 'active' : ''}`}
                     onClick={() => setPhoneticMode('respelling')}
                   >
@@ -221,51 +197,104 @@ export function TranslateWorkspace() {
                   </button>
                 </div>
               </div>
-              <div className="phonetic-words">
-                {pronunciations.map((item, idx) => {
-                  const respellings =
-                    item.respellings?.length > 0
-                      ? item.respellings
-                      : item.respelling
-                        ? [item.respelling]
-                        : [];
-                  const ipas =
-                    item.phonetics?.length > 0
-                      ? item.phonetics
-                      : item.phonetic
-                        ? [item.phonetic]
-                        : [];
+              {byLine && pronounceLines.length > 0 ? (
+                <div className="phonetic-lines">
+                  {pronounceLines.map((lineItem, lineIdx) => (
+                    <div key={`line-${lineIdx}`} className="phonetic-line-block">
+                      <div className="phonetic-words">
+                        {lineItem.words.map((item, idx) => {
+                          const respellings =
+                            item.respellings?.length > 0
+                              ? item.respellings
+                              : item.respelling
+                                ? [item.respelling]
+                                : [];
+                          const ipas =
+                            item.phonetics?.length > 0
+                              ? item.phonetics
+                              : item.phonetic
+                                ? [item.phonetic]
+                                : [];
 
-                  return (
-                    <div key={`${item.word}-${idx}`} className="phonetic-word-chip">
-                      <span className="pw-en">{item.word}</span>
-                      {(phoneticMode === 'both' || phoneticMode === 'respelling') && (
-                        <div className="pw-respelling-list">
-                          {respellings.length > 0 ? (
-                            respellings.map((r, rIdx) => (
-                              <span key={`${r}-${rIdx}`} className="pw-respelling">
-                                {r}
-                              </span>
-                            ))
-                          ) : (
-                            <span className="pw-respelling">—</span>
-                          )}
-                        </div>
-                      )}
-                      {(phoneticMode === 'both' || phoneticMode === 'ipa') && (
-                        <span className="pw-ipa">
-                          {ipas.length > 0 ? ipas.join(' / ') : '—'}
-                        </span>
-                      )}
+                          return (
+                            <div key={`${item.word}-${idx}`} className="phonetic-word-chip">
+                              <span className="pw-en">{item.word}</span>
+                              {(phoneticMode === 'both' || phoneticMode === 'respelling') && (
+                                <div className="pw-respelling-list">
+                                  {respellings.length > 0 ? (
+                                    respellings.map((r, rIdx) => (
+                                      <span key={`${r}-${rIdx}`} className="pw-respelling">
+                                        {r}
+                                      </span>
+                                    ))
+                                  ) : (
+                                    <span className="pw-respelling">—</span>
+                                  )}
+                                </div>
+                              )}
+                              {(phoneticMode === 'both' || phoneticMode === 'ipa') && (
+                                <span className="pw-ipa">
+                                  {ipas.length > 0 ? ipas.join(' / ') : '—'}
+                                </span>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
                     </div>
-                  );
-                })}
-              </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="phonetic-words">
+                  {pronunciations.map((item, idx) => {
+                    const respellings =
+                      item.respellings?.length > 0
+                        ? item.respellings
+                        : item.respelling
+                          ? [item.respelling]
+                          : [];
+                    const ipas =
+                      item.phonetics?.length > 0
+                        ? item.phonetics
+                        : item.phonetic
+                          ? [item.phonetic]
+                          : [];
+
+                    return (
+                      <div key={`${item.word}-${idx}`} className="phonetic-word-chip">
+                        <span className="pw-en">{item.word}</span>
+                        {(phoneticMode === 'both' || phoneticMode === 'respelling') && (
+                          <div className="pw-respelling-list">
+                            {respellings.length > 0 ? (
+                              respellings.map((r, rIdx) => (
+                                <span key={`${r}-${rIdx}`} className="pw-respelling">
+                                  {r}
+                                </span>
+                              ))
+                            ) : (
+                              <span className="pw-respelling">—</span>
+                            )}
+                          </div>
+                        )}
+                        {(phoneticMode === 'both' || phoneticMode === 'ipa') && (
+                          <span className="pw-ipa">
+                            {ipas.length > 0 ? ipas.join(' / ') : '—'}
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
 
           <div className="translate-box-footer">
-            <span className="hint-text">Auto-translates as you type or paste</span>
+            <span className="hint-text">
+              {autoTranslate
+                ? 'Auto-translates as you type or paste'
+                : 'Auto-translate is off — click Translate'}
+            </span>
             <button
               type="button"
               className="btn btn-primary"
@@ -284,7 +313,7 @@ export function TranslateWorkspace() {
             <button
               type="button"
               className="btn"
-              style={{ padding: '6px 10px', fontSize: '0.8rem' }}
+              style={{ padding: '6px 12px', fontSize: '0.8rem', minHeight: 36 }}
               disabled={!translatedText}
               onClick={handleCopy}
             >
@@ -312,6 +341,49 @@ export function TranslateWorkspace() {
           </div>
         </section>
       </div>
+
+      <aside className="translate-taskbar component-box" role="toolbar" aria-label="Translation taskbar">
+        <span className="component-tag component-corner-tag">TranslateTaskbar</span>
+        <div className="taskbar-actions">
+          <button
+            type="button"
+            className="btn taskbar-btn"
+            onClick={() => setSourceText(SAMPLE_TEXT)}
+          >
+            <Sparkles size={15} /> Sample
+          </button>
+          <button
+            type="button"
+            className={`btn btn-toggle taskbar-btn ${showPronunciation ? 'active' : ''}`}
+            onClick={() => setShowPronunciation((v) => !v)}
+          >
+            <AudioLines size={15} /> Cách đọc từng từ
+          </button>
+          <button
+            type="button"
+            className="btn taskbar-btn"
+            disabled={!translatedText}
+            onClick={handleCopy}
+          >
+            {copied ? <Check size={15} /> : <Copy size={15} />}
+            {copied ? 'Copied' : 'Copy'}
+          </button>
+          <button
+            type="button"
+            className="btn taskbar-btn"
+            disabled={!sourceText}
+            onClick={() => setSourceText('')}
+          >
+            <Trash2 size={15} /> Clear
+          </button>
+        </div>
+
+        <div className="taskbar-footer">
+          <span className="hint-text">
+            {loading ? 'Translating...' : translatedText ? 'Ready' : 'Idle'}
+          </span>
+        </div>
+      </aside>
     </div>
   );
 }

@@ -79,6 +79,12 @@ export interface WordPronunciation {
   respellings: string[];
 }
 
+export interface PronounceLine {
+  line: string;
+  words: WordPronunciation[];
+}
+
 export interface PronounceResponse {
   words: WordPronunciation[];
+  lines: PronounceLine[];
 }

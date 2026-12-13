@@ -792,7 +792,10 @@ func (a *API) handlePronounce(w http.ResponseWriter, r *http.Request) {
 
 	text := strings.TrimSpace(req.Text)
 	if text == "" {
-		writeJSON(w, http.StatusOK, models.PronounceResponse{Words: []models.WordPronunciation{}})
+		writeJSON(w, http.StatusOK, models.PronounceResponse{
+			Words: []models.WordPronunciation{},
+			Lines: []models.PronounceLine{},
+		})
 		return
 	}
 	if len(text) > 5000 {
@@ -800,6 +803,7 @@ func (a *API) handlePronounce(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	rawLines := strings.Split(req.Text, "\n")
 	rawTokens := strings.Fields(text)
 	uniqueMissing := make([]string, 0)
 	seen := make(map[string]bool)
@@ -853,8 +857,7 @@ func (a *API) handlePronounce(w http.ResponseWriter, r *http.Request) {
 		wg.Wait()
 	}
 
-	result := make([]models.WordPronunciation, 0, len(rawTokens))
-	for _, tok := range rawTokens {
+	buildWord := func(tok string) models.WordPronunciation {
 		clean := strings.ReplaceAll(cleanTokenWord(tok), "’", "'")
 		var phonetics, respellings []string
 		primaryIPA := ""
@@ -874,17 +877,42 @@ func (a *API) handlePronounce(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 
-		result = append(result, models.WordPronunciation{
+		return models.WordPronunciation{
 			Word:        tok,
 			CleanWord:   clean,
 			Phonetic:    primaryIPA,
 			Phonetics:   phonetics,
 			Respelling:  primaryRespelling,
 			Respellings: respellings,
+		}
+	}
+
+	result := make([]models.WordPronunciation, 0, len(rawTokens))
+	for _, tok := range rawTokens {
+		result = append(result, buildWord(tok))
+	}
+
+	linesOut := make([]models.PronounceLine, 0, len(rawLines))
+	for _, rawLine := range rawLines {
+		trimmedLine := strings.TrimSpace(rawLine)
+		if trimmedLine == "" {
+			continue
+		}
+		lineTokens := strings.Fields(trimmedLine)
+		lineWords := make([]models.WordPronunciation, 0, len(lineTokens))
+		for _, tok := range lineTokens {
+			lineWords = append(lineWords, buildWord(tok))
+		}
+		linesOut = append(linesOut, models.PronounceLine{
+			Line:  trimmedLine,
+			Words: lineWords,
 		})
 	}
 
-	writeJSON(w, http.StatusOK, models.PronounceResponse{Words: result})
+	writeJSON(w, http.StatusOK, models.PronounceResponse{
+		Words: result,
+		Lines: linesOut,
+	})
 }
 
 func fetchWordPhonetics(ctx context.Context, word string) []string {

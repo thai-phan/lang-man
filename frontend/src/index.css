@@ -90,11 +90,11 @@ textarea {
 }
 
 .sidebar {
-  width: 264px;
+  width: 184px;
   flex-shrink: 0;
   background: var(--bg-alt);
   border-right: 1px solid var(--line);
-  padding: 20px 14px;
+  padding: 8px 6px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -105,15 +105,15 @@ textarea {
 }
 
 .sidebar.collapsed {
-  width: 76px;
-  padding: 20px 10px;
+  width: 56px;
+  padding: 8px 4px;
 }
 
 .sidebar-header {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 10px;
+  gap: 6px;
 }
 
 .sidebar-header .icon-btn {
@@ -123,33 +123,33 @@ textarea {
 .sidebar.collapsed .sidebar-header {
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
 }
 
 .sidebar.collapsed .nav-item {
   justify-content: center;
-  padding: 11px;
+  padding: 8px;
 }
 
 .sidebar-top {
   display: flex;
   flex-direction: column;
-  gap: var(--s3);
+  gap: 14px;
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   padding: 0 2px;
   min-width: 0;
   flex: 1;
 }
 
 .brand-logo {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
   background: transparent;
   display: grid;
   place-items: center;
@@ -166,13 +166,13 @@ textarea {
 
 .brand h1 {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: 1rem;
   font-weight: 700;
 }
 
 .brand p {
-  margin: 2px 0 0;
-  font-size: var(--small);
+  margin: 1px 0 0;
+  font-size: 0.72rem;
   color: var(--text-2);
 }
 
@@ -185,16 +185,16 @@ textarea {
 .nav-item {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   width: 100%;
-  min-height: 44px;
-  padding: 10px 14px;
+  min-height: 34px;
+  padding: 6px 8px;
   border-radius: var(--r-control);
   border: 1px solid transparent;
   background: transparent;
   color: var(--text-2);
   font-weight: 500;
-  font-size: var(--small);
+  font-size: 0.84rem;
   cursor: pointer;
   text-align: left;
   transition: background-color 200ms var(--ease), color 200ms var(--ease);
@@ -212,24 +212,27 @@ textarea {
 }
 
 .sidebar-bottom {
-  padding-top: var(--s2);
+  padding-top: 8px;
   border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
 .theme-btn {
   width: 100%;
-  min-height: 44px;
+  min-height: 34px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 10px 16px;
+  gap: 6px;
+  padding: 6px 10px;
   border-radius: var(--r-control);
   border: 1px solid var(--line);
   background: var(--bg);
   color: var(--text);
   font-weight: 500;
-  font-size: var(--small);
+  font-size: 0.82rem;
   cursor: pointer;
   transition: background-color 200ms var(--ease);
 }
@@ -242,7 +245,7 @@ textarea {
   flex: 1;
   min-width: 0;
   width: 100%;
-  padding: var(--s3) 24px 32px;
+  padding: 12px 14px 16px;
   display: flex;
   flex-direction: column;
   min-height: 100vh;
@@ -683,6 +686,62 @@ textarea {
   padding: var(--s3);
 }
 
+.settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--bg-alt);
+}
+
+.setting-title {
+  font-weight: 600;
+  font-size: 0.96rem;
+  margin-bottom: 2px;
+}
+
+.switch-btn {
+  width: 50px;
+  height: 30px;
+  border-radius: var(--r-control);
+  border: 1px solid var(--line);
+  background: var(--bg);
+  padding: 3px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  transition: background-color 200ms var(--ease), border-color 200ms var(--ease);
+}
+
+.switch-btn.on {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.switch-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--text-2);
+  transition: transform 200ms var(--ease), background-color 200ms var(--ease);
+}
+
+.switch-btn.on .switch-thumb {
+  transform: translateX(20px);
+  background: #ffffff;
+}
+
 .form-grid {
   display: grid;
   gap: 12px;
@@ -744,43 +803,32 @@ textarea {
   z-index: 5;
 }
 
-/* Translate Workspace — Solid & Flat */
+/* Translate Workspace — Solid & Flat, Right-Side Taskbar */
 .translate-workspace {
   flex: 1;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 12px;
   width: 100%;
-}
-
-.translate-taskbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 10px 16px;
-  margin-bottom: var(--s2);
-  background: var(--bg-alt);
-  border: 1px solid var(--line);
-  border-radius: var(--r-card);
 }
 
 .translate-grid {
   flex: 1;
+  min-width: 0;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: var(--s2);
-  width: 100%;
+  gap: 12px;
 }
 
 .translate-box {
   background: var(--bg-alt);
   border: 1px solid var(--line);
   border-radius: var(--r-card);
-  padding: 22px 24px;
+  padding: 14px 16px;
   display: flex;
   flex-direction: column;
-  min-height: 460px;
+  min-height: 440px;
   height: 100%;
 }
 
@@ -789,8 +837,8 @@ textarea {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding-bottom: 12px;
+  gap: 8px;
+  padding-bottom: 8px;
   border-bottom: 1px solid var(--line);
 }
 
@@ -798,7 +846,7 @@ textarea {
   flex: 1;
   width: 100%;
   min-height: 240px;
-  margin: 14px 0;
+  margin: 10px 0;
   background: transparent;
   border: none;
   outline: none;
@@ -811,7 +859,7 @@ textarea {
 .translate-output {
   flex: 1;
   min-height: 240px;
-  margin: 14px 0;
+  margin: 10px 0;
   font-size: var(--body);
   line-height: 1.55;
   white-space: pre-wrap;
@@ -823,9 +871,40 @@ textarea {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding-top: 12px;
+  gap: 8px;
+  padding-top: 8px;
   border-top: 1px solid var(--line);
+}
+
+.translate-taskbar {
+  width: 196px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 12px;
+  background: var(--bg-alt);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+}
+
+.taskbar-actions,
+.taskbar-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.taskbar-footer {
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.taskbar-btn {
+  width: 100%;
+  justify-content: flex-start;
+  padding: 8px 14px;
 }
 
 .phonetic-strip {
@@ -868,6 +947,22 @@ textarea {
   background: var(--accent);
   border-color: var(--accent);
   color: #ffffff;
+}
+
+.phonetic-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.phonetic-line-block {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.phonetic-line-block:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
 }
 
 .phonetic-words {
@@ -945,7 +1040,20 @@ textarea {
     padding-top: 0;
   }
   .main-content {
-    padding: 20px 22px 32px;
+    padding: 12px 14px 20px;
+  }
+  .translate-workspace {
+    flex-direction: column;
+  }
+  .translate-taskbar {
+    width: 100%;
+  }
+  .taskbar-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .taskbar-btn {
+    width: auto;
   }
   .translate-grid {
     grid-template-columns: 1fr;
