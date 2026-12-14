@@ -193,7 +193,7 @@ export function FlashcardDeck({
                   <div className="meaning-en">{current.meaning_en}</div>
                   {current.literal_meaning && (
                     <div className="meta-note">
-                      <strong>Nghĩa đen:</strong> {current.literal_meaning}
+                      <strong>Literal meaning:</strong> {current.literal_meaning}
                     </div>
                   )}
                   <div className="example-box">

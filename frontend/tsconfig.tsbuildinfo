@@ -1,1 +1,1 @@
-{"root":["./src/App.tsx","./src/api.ts","./src/main.tsx","./src/types.ts","./src/components/FlashcardDeck.tsx","./src/components/LibraryView.tsx","./src/components/QuizMode.tsx","./src/components/TranslateWorkspace.tsx"],"version":"5.7.3"}
+{"root":["./src/App.tsx","./src/api.ts","./src/main.tsx","./src/types.ts","./src/components/AnalyticPanel.tsx","./src/components/FlashcardDeck.tsx","./src/components/LibraryView.tsx","./src/components/QuizMode.tsx","./src/components/SourcePanel.tsx","./src/components/TranslateWorkspace.tsx"],"version":"5.7.3"}
