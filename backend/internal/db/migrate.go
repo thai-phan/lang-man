@@ -39,6 +39,28 @@ func Migrate(conn *sql.DB) error {
 		source TEXT NOT NULL DEFAULT 'dictionary',
 		updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 	);
+
+	CREATE TABLE IF NOT EXISTS ai_providers (
+		id TEXT PRIMARY KEY,
+		name TEXT NOT NULL,
+		kind TEXT NOT NULL,
+		base_url TEXT NOT NULL DEFAULT '',
+		default_model TEXT NOT NULL DEFAULT '',
+		requires_key INTEGER NOT NULL DEFAULT 0,
+		is_default INTEGER NOT NULL DEFAULT 0,
+		sort_order INTEGER NOT NULL DEFAULT 0,
+		updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+	);
+
+	CREATE TABLE IF NOT EXISTS ai_models (
+		provider_id TEXT NOT NULL REFERENCES ai_providers(id) ON DELETE CASCADE,
+		model_id TEXT NOT NULL,
+		is_default INTEGER NOT NULL DEFAULT 0,
+		is_available INTEGER NOT NULL DEFAULT 1,
+		sort_order INTEGER NOT NULL DEFAULT 0,
+		created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+		PRIMARY KEY (provider_id, model_id)
+	);
 	`
 	if _, err := conn.Exec(schema); err != nil {
 		return err

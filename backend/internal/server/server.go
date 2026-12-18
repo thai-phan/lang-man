@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"database/sql"
 	"log"
 	"net/http"
@@ -41,6 +42,13 @@ func New(conn *sql.DB, opts Options) http.Handler {
 			keysFile = "config.local.json"
 		}
 		opts.AIDefaults.KeyStore = ai.NewFileKeyStore(keysFile)
+	}
+	if opts.AIDefaults.CatalogStore == nil && conn != nil {
+		catStore := ai.NewSQLiteCatalogStore(conn)
+		if err := catStore.SyncDefaults(context.Background(), ai.LoadCatalog(opts.AIDefaults.ProvidersFile)); err != nil {
+			log.Printf("failed to sync AI catalog to sqlite: %v", err)
+		}
+		opts.AIDefaults.CatalogStore = catStore
 	}
 
 	idiomSvc := idiom.NewService(idiom.NewRepository(conn))

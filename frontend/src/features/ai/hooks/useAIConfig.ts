@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { deleteProviderKey, fetchProviders, saveModelConfig, saveProviderKey } from '../api';
+import {
+  deleteProviderKey,
+  deleteProviderModel,
+  fetchProviders,
+  saveModelConfig,
+  saveProviderKey,
+  saveProviderModel,
+  syncProviderModels,
+} from '../api';
 import type { AIConfig, BackendModelConfig, ProviderPreset } from '../types';
 
 const PLACEHOLDER_PRESET: ProviderPreset = {
@@ -146,6 +154,51 @@ export function useAIConfig() {
     );
   }, []);
 
+  const addAvailableModel = useCallback(
+    async (provider: string, model: string, setDefault = false) => {
+      const res = await saveProviderModel(provider, model, setDefault);
+      setProviders((prev) =>
+        prev.map((p) =>
+          p.id === provider
+            ? { ...p, models: res.models, default_model: res.default_model }
+            : p,
+        ),
+      );
+    },
+    [],
+  );
+
+  const removeAvailableModel = useCallback(async (provider: string, model: string) => {
+    const res = await deleteProviderModel(provider, model);
+    setProviders((prev) =>
+      prev.map((p) =>
+        p.id === provider
+          ? { ...p, models: res.models, default_model: res.default_model }
+          : p,
+      ),
+    );
+  }, []);
+
+  const reloadProviderModels = useCallback(
+    async (provider: string, baseUrl?: string) => {
+      const res = await syncProviderModels(provider, baseUrl);
+      setProviders((prev) =>
+        prev.map((p) =>
+          p.id === provider
+            ? { ...p, models: res.models, default_model: res.default_model }
+            : p,
+        ),
+      );
+      if (!configRef.current.model && res.default_model) {
+        const next = { ...configRef.current, model: res.default_model };
+        setAIConfig(next);
+        persistConfig(next, true);
+      }
+      return res.models;
+    },
+    [persistConfig],
+  );
+
   return {
     providers,
     activePreset,
@@ -154,5 +207,8 @@ export function useAIConfig() {
     updateAIConfig,
     saveKeyOnBackend,
     removeKeyOnBackend,
+    addAvailableModel,
+    removeAvailableModel,
+    reloadProviderModels,
   };
 }

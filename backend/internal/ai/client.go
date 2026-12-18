@@ -24,10 +24,22 @@ type ServerDefaults struct {
 	GeminiKey     string
 	OpenRouterK   string
 	KeyStore      KeyStore
+	CatalogStore  CatalogStore
+	ModelsFetcher ModelsFetcher
 }
 
-// ResolveCatalog loads provider/model presets and defaults from backend JSON.
+// ResolveCatalog loads provider/model presets and defaults from SQLite CatalogStore, falling back to providers.json.
 func (d ServerDefaults) ResolveCatalog() ProviderCatalog {
+	return d.ResolveCatalogContext(context.Background())
+}
+
+// ResolveCatalogContext loads provider/model presets and defaults from SQLite CatalogStore, falling back to providers.json.
+func (d ServerDefaults) ResolveCatalogContext(ctx context.Context) ProviderCatalog {
+	if d.CatalogStore != nil {
+		if cat, err := d.CatalogStore.LoadCatalog(ctx); err == nil && len(cat.Providers) > 0 {
+			return cat
+		}
+	}
 	return LoadCatalog(d.ProvidersFile)
 }
 
@@ -41,7 +53,7 @@ func (d ServerDefaults) BackendModelConfig(ctx context.Context) (ModelConfig, bo
 
 // ActiveModelConfig returns the effective default/saved model config from backend JSON and env overrides.
 func (d ServerDefaults) ActiveModelConfig(ctx context.Context) (ModelConfig, ProviderCatalog) {
-	catalog := d.ResolveCatalog()
+	catalog := d.ResolveCatalogContext(ctx)
 
 	defaultProvider := strings.ToLower(strings.TrimSpace(d.Provider))
 	if defaultProvider == "" {
@@ -275,4 +287,68 @@ func CallChatCompletions(ctx context.Context, cfg ChatConfig, systemPrompt, user
 		return "", errors.New("completion response contained no choices")
 	}
 	return strings.TrimSpace(parsed.Choices[0].Message.Content), nil
+}
+
+// FetchModels queries GET <base_url>/models on an OpenAI-compatible provider and returns available model IDs.
+func FetchModels(ctx context.Context, cfg ChatConfig) ([]string, error) {
+	endpoint := strings.TrimRight(cfg.BaseURL, "/") + "/models"
+
+	reqCtx, cancel := context.WithTimeout(ctx, 20*time.Second)
+	defer cancel()
+
+	req, err := http.NewRequestWithContext(reqCtx, http.MethodGet, endpoint, nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Accept", "application/json")
+	if cfg.APIKey != "" {
+		req.Header.Set("Authorization", "Bearer "+cfg.APIKey)
+	}
+
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+
+	respBytes, err := io.ReadAll(io.LimitReader(resp.Body, 2<<20))
+	if err != nil {
+		return nil, err
+	}
+
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		var errWrap struct {
+			Error struct {
+				Message string `json:"message"`
+			} `json:"error"`
+		}
+		if json.Unmarshal(respBytes, &errWrap) == nil && errWrap.Error.Message != "" {
+			return nil, fmt.Errorf("%s (%d): %s", cfg.Provider, resp.StatusCode, errWrap.Error.Message)
+		}
+		return nil, fmt.Errorf("%s returned status %d", cfg.Provider, resp.StatusCode)
+	}
+
+	var parsed struct {
+		Data []struct {
+			ID string `json:"id"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(respBytes, &parsed); err != nil {
+		return nil, fmt.Errorf("decode models response: %w", err)
+	}
+
+	seen := make(map[string]bool, len(parsed.Data))
+	out := make([]string, 0, len(parsed.Data))
+	for _, item := range parsed.Data {
+		id := strings.TrimSpace(item.ID)
+		if id == "" || seen[id] {
+			continue
+		}
+		seen[id] = true
+		out = append(out, id)
+	}
+	if len(out) == 0 {
+		return nil, errors.New("provider returned no models")
+	}
+	return out, nil
 }

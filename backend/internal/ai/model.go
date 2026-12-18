@@ -44,6 +44,13 @@ type SaveKeyRequest struct {
 	APIKey   string `json:"api_key"`
 }
 
+// SaveModelRequest adds or updates an available model for a provider in SQLite.
+type SaveModelRequest struct {
+	Provider   string `json:"provider"`
+	Model      string `json:"model"`
+	SetDefault bool   `json:"set_default"`
+}
+
 // ProvidersResponse is returned by GET /api/providers.
 type ProvidersResponse struct {
 	DefaultProvider string           `json:"default_provider"`
@@ -54,3 +61,6 @@ type ProvidersResponse struct {
 
 // ChatRunner sends a system + user prompt to an OpenAI-compatible chat completions endpoint.
 type ChatRunner func(ctx context.Context, cfg ChatConfig, systemPrompt, userPrompt string) (string, error)
+
+// ModelsFetcher fetches available model IDs from an OpenAI-compatible /models endpoint.
+type ModelsFetcher func(ctx context.Context, cfg ChatConfig) ([]string, error)

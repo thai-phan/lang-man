@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { X } from 'lucide-react';
+import { RefreshCw, X } from 'lucide-react';
 import type { AIConfig, ProviderPreset } from '../../ai';
 import type { Theme } from '../types';
 
@@ -17,6 +17,9 @@ interface SettingsModalProps {
   onUpdateAIConfig: (patch: Partial<AIConfig>) => void;
   onSaveKey: (provider: string, apiKey: string) => Promise<void>;
   onRemoveKey: (provider: string) => Promise<void>;
+  onSaveModel: (provider: string, model: string) => Promise<void>;
+  onRemoveModel: (provider: string, model: string) => Promise<void>;
+  onReloadModels: (provider: string, baseUrl?: string) => Promise<string[]>;
 }
 
 export function SettingsModal({
@@ -33,16 +36,24 @@ export function SettingsModal({
   onUpdateAIConfig,
   onSaveKey,
   onRemoveKey,
+  onSaveModel,
+  onRemoveModel,
+  onReloadModels,
 }: SettingsModalProps) {
   const [keyInput, setKeyInput] = useState('');
   const [keyBusy, setKeyBusy] = useState(false);
   const [keyMessage, setKeyMessage] = useState('');
   const [keyError, setKeyError] = useState('');
+  const [modelBusy, setModelBusy] = useState(false);
+  const [modelMessage, setModelMessage] = useState('');
+  const [modelError, setModelError] = useState('');
 
   useEffect(() => {
     setKeyInput('');
     setKeyMessage('');
     setKeyError('');
+    setModelMessage('');
+    setModelError('');
   }, [aiConfig.provider, open]);
 
   if (!open) return null;
@@ -109,7 +120,7 @@ export function SettingsModal({
           <div className="setting-block">
             <div className="setting-title">API Provider &amp; Model</div>
             <div className="hint-text" style={{ marginBottom: 12 }}>
-              Providers and model presets come from <code>backend/providers.json</code>; active model selection and API keys are saved in <code>backend/config.local.json</code>.
+              Available models are stored in SQLite (<code>langman.db</code>); active selection and API keys are saved in <code>backend/config.local.json</code>.
             </div>
 
             <div className="form-grid" style={{ marginTop: 0 }}>
@@ -130,8 +141,34 @@ export function SettingsModal({
 
               {isLLM && (
                 <>
-                  <label className="field-label">
-                    <span>Model</span>
+                  <div className="field-label">
+                    <div className="card-header">
+                      <span>Model</span>
+                      <button
+                        type="button"
+                        className="btn"
+                        style={{ padding: '4px 10px', minHeight: 28, fontSize: '0.78rem' }}
+                        disabled={modelBusy}
+                        onClick={() => {
+                          setModelBusy(true);
+                          setModelMessage('');
+                          setModelError('');
+                          void onReloadModels(aiConfig.provider, aiConfig.baseUrl)
+                            .then((models) => {
+                              setModelMessage(`Reloaded ${models.length} models from provider`);
+                            })
+                            .catch((err) => {
+                              setModelError(
+                                err instanceof Error ? err.message : 'Failed to reload models',
+                              );
+                            })
+                            .finally(() => setModelBusy(false));
+                        }}
+                      >
+                        <RefreshCw size={12} />
+                        <span>{modelBusy ? 'Reloading...' : 'Reload'}</span>
+                      </button>
+                    </div>
                     {activePreset.models.length > 0 ? (
                       <div className="form-row">
                         <select
@@ -157,6 +194,36 @@ export function SettingsModal({
                           value={aiConfig.model}
                           onChange={(e) => onUpdateAIConfig({ model: e.target.value })}
                         />
+                        {!presetHasModel && aiConfig.model.trim() && (
+                          <button
+                            type="button"
+                            className="btn"
+                            disabled={modelBusy}
+                            onClick={() => {
+                              setModelBusy(true);
+                              void onSaveModel(aiConfig.provider, aiConfig.model.trim()).finally(
+                                () => setModelBusy(false),
+                              );
+                            }}
+                          >
+                            Save to DB
+                          </button>
+                        )}
+                        {presetHasModel && activePreset.models.length > 1 && (
+                          <button
+                            type="button"
+                            className="btn"
+                            disabled={modelBusy}
+                            onClick={() => {
+                              setModelBusy(true);
+                              void onRemoveModel(aiConfig.provider, aiConfig.model).finally(() =>
+                                setModelBusy(false),
+                              );
+                            }}
+                          >
+                            Remove
+                          </button>
+                        )}
                       </div>
                     ) : (
                       <input
@@ -167,7 +234,17 @@ export function SettingsModal({
                         onChange={(e) => onUpdateAIConfig({ model: e.target.value })}
                       />
                     )}
-                  </label>
+                    {modelMessage && (
+                      <span className="feedback-correct" style={{ fontSize: '0.8rem' }}>
+                        {modelMessage}
+                      </span>
+                    )}
+                    {modelError && (
+                      <span className="feedback-wrong" style={{ fontSize: '0.8rem' }}>
+                        {modelError}
+                      </span>
+                    )}
+                  </div>
 
                   <label className="field-label">
                     <span>Base URL</span>

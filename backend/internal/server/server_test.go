@@ -228,6 +228,14 @@ func TestAIProviderTranslateAndPhonics(t *testing.T) {
 			}
 			return "Xin chào từ Token Lab (" + cfg.Model + ")", nil
 		},
+		AIDefaults: ai.ServerDefaults{
+			ModelsFetcher: func(_ context.Context, cfg ai.ChatConfig) ([]string, error) {
+				if cfg.Provider != "amd" {
+					t.Fatalf("expected amd provider for sync, got %s", cfg.Provider)
+				}
+				return []string{"DeepSeek-V4-Flash", "Clef", "Gemma-4-31B-IT"}, nil
+			},
+		},
 	})
 
 	// 1. Check providers endpoint lists AMD Token Lab
@@ -274,6 +282,36 @@ func TestAIProviderTranslateAndPhonics(t *testing.T) {
 	}
 	if provCheck.ActiveConfig.Provider != "amd" || provCheck.ActiveConfig.Model != "DeepSeek-V4-Flash" || !provCheck.ActiveConfig.UseAIForPhonics {
 		t.Fatalf("unexpected persisted active_config: %+v", provCheck.ActiveConfig)
+	}
+
+	// 2c. Save and delete an available model in SQLite (ai_models)
+	addModelReq := httptest.NewRequest(http.MethodPost, "/api/providers/models", bytes.NewBufferString(`{"provider":"amd","model":"Test-Custom-Model"}`))
+	addModelRec := httptest.NewRecorder()
+	h.ServeHTTP(addModelRec, addModelReq)
+	if addModelRec.Code != http.StatusOK {
+		t.Fatalf("expected 200 saving available model, got %d: %s", addModelRec.Code, addModelRec.Body.String())
+	}
+	var dbModelCount int
+	if err := conn.QueryRow(`SELECT COUNT(*) FROM ai_models WHERE provider_id = 'amd' AND model_id = 'Test-Custom-Model' AND is_available = 1`).Scan(&dbModelCount); err != nil || dbModelCount != 1 {
+		t.Fatalf("expected Test-Custom-Model in ai_models, count=%d err=%v", dbModelCount, err)
+	}
+	delModelReq := httptest.NewRequest(http.MethodDelete, "/api/providers/models?provider=amd&model=Test-Custom-Model", nil)
+	delModelRec := httptest.NewRecorder()
+	h.ServeHTTP(delModelRec, delModelReq)
+	if delModelRec.Code != http.StatusOK {
+		t.Fatalf("expected 200 deleting available model, got %d: %s", delModelRec.Code, delModelRec.Body.String())
+	}
+
+	// 2d. Reload/sync models from provider /v1/models into SQLite
+	syncReq := httptest.NewRequest(http.MethodPost, "/api/providers/models/sync", bytes.NewBufferString(`{"provider":"amd"}`))
+	syncRec := httptest.NewRecorder()
+	h.ServeHTTP(syncRec, syncReq)
+	if syncRec.Code != http.StatusOK {
+		t.Fatalf("expected 200 syncing models, got %d: %s", syncRec.Code, syncRec.Body.String())
+	}
+	var syncedCount int
+	if err := conn.QueryRow(`SELECT COUNT(*) FROM ai_models WHERE provider_id = 'amd' AND model_id = 'Gemma-4-31B-IT'`).Scan(&syncedCount); err != nil || syncedCount != 1 {
+		t.Fatalf("expected Gemma-4-31B-IT synced into ai_models, count=%d err=%v", syncedCount, err)
 	}
 
 	// 3. Translate without specifying provider/model -> defaults to AMD Token Lab + DeepSeek-V4-Flash

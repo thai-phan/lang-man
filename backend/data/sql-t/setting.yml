@@ -1,0 +1,30 @@
+# sql-t connections for this folder.
+#
+# Each entry needs a name and a driver (sqlite, postgres or mysql), plus either
+# a dsn, or host / port / user / password / database. ${VAR} is replaced with an
+# environment variable, so passwords can stay out of this file. Relative SQLite
+# paths are resolved against the folder that contains this sql-t/ directory.
+#
+# Save the file, then press the reload button next to the folder name.
+connections:
+  - name: sqlite-langman
+    driver: sqlite
+    dsn: langman.db
+  - name: sqlite-langman
+    driver: sqlite
+    dsn: langman.db
+  - name: sqlite-langman
+    driver: sqlite
+    dsn: langman.db
+
+#  - name: local
+#    driver: sqlite
+#    dsn: data/app.db
+#
+#  - name: mariadb
+#    driver: mysql
+#    host: 127.0.0.1
+#    port: 3306
+#    user: app
+#    password: ${MARIADB_PASSWORD}
+#    database: shop

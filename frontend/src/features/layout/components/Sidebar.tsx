@@ -2,6 +2,7 @@ import {
   AudioLines,
   BookOpen,
   BrainCircuit,
+  Cpu,
   Database,
   Languages,
   Layers,
@@ -119,6 +120,15 @@ export function Sidebar({
           >
             <Database size={18} />
             {!collapsed && <span>Saved Words</span>}
+          </button>
+          <button
+            type="button"
+            className={`nav-item ${tab === 'models' ? 'active' : ''}`}
+            onClick={() => onTabChange('models')}
+            title="Models"
+          >
+            <Cpu size={18} />
+            {!collapsed && <span>Models</span>}
           </button>
         </nav>
       </div>

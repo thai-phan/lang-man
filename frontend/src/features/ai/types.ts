@@ -34,6 +34,12 @@ export interface SaveKeyResponse {
   masked_key?: string;
 }
 
+export interface ProviderModelsResponse {
+  provider: string;
+  models: string[];
+  default_model: string;
+}
+
 export interface AIConfig {
   provider: string;
   model: string;

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useAIConfig } from './features/ai';
+import { ModelsView, useAIConfig } from './features/ai';
 import { FlashcardDeck, LibraryView, useIdioms } from './features/idioms';
 import {
   SettingsModal,
@@ -37,6 +37,9 @@ export function App() {
     updateAIConfig,
     saveKeyOnBackend,
     removeKeyOnBackend,
+    addAvailableModel,
+    removeAvailableModel,
+    reloadProviderModels,
   } = useAIConfig();
 
   const {
@@ -75,7 +78,9 @@ export function App() {
       />
 
       <div className="main-content">
-        {tab !== 'translate' && tab !== 'words' && stats && <StatsGrid stats={stats} />}
+        {tab !== 'translate' && tab !== 'words' && tab !== 'models' && stats && (
+          <StatsGrid stats={stats} />
+        )}
 
         {loading ? (
           <div className="empty-state">Loading your American idioms...</div>
@@ -121,6 +126,20 @@ export function App() {
               />
             )}
             {tab === 'words' && <SavedWordsView />}
+            {tab === 'models' && (
+              <ModelsView
+                providers={providers}
+                activePreset={activePreset}
+                aiConfig={aiConfig}
+                onSelectProvider={selectProvider}
+                onUpdateAIConfig={updateAIConfig}
+                onSaveKey={saveKeyOnBackend}
+                onRemoveKey={removeKeyOnBackend}
+                onSaveModel={addAvailableModel}
+                onRemoveModel={removeAvailableModel}
+                onReloadModels={reloadProviderModels}
+              />
+            )}
           </main>
         )}
       </div>
@@ -139,6 +158,9 @@ export function App() {
         onUpdateAIConfig={updateAIConfig}
         onSaveKey={saveKeyOnBackend}
         onRemoveKey={removeKeyOnBackend}
+        onSaveModel={addAvailableModel}
+        onRemoveModel={removeAvailableModel}
+        onReloadModels={reloadProviderModels}
       />
     </div>
   );

@@ -21,6 +21,9 @@ func (h *Handler) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/providers", h.handleListProviders)
 	mux.HandleFunc("PUT /api/providers/config", h.handleSaveConfig)
 	mux.HandleFunc("POST /api/providers/config", h.handleSaveConfig)
+	mux.HandleFunc("POST /api/providers/models", h.handleSaveModel)
+	mux.HandleFunc("POST /api/providers/models/sync", h.handleSyncModels)
+	mux.HandleFunc("DELETE /api/providers/models", h.handleDeleteModel)
 	mux.HandleFunc("POST /api/providers/key", h.handleSaveKey)
 	mux.HandleFunc("DELETE /api/providers/key", h.handleDeleteKey)
 }
@@ -106,6 +109,119 @@ func (h *Handler) handleSaveConfig(w http.ResponseWriter, r *http.Request) {
 
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{
 		"active_config": saved,
+	})
+}
+
+func (h *Handler) handleSaveModel(w http.ResponseWriter, r *http.Request) {
+	if h.defaults.CatalogStore == nil {
+		httpx.WriteError(w, http.StatusServiceUnavailable, "catalog store is not configured")
+		return
+	}
+
+	var req SaveModelRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid JSON payload")
+		return
+	}
+
+	provider := strings.ToLower(strings.TrimSpace(req.Provider))
+	model := strings.TrimSpace(req.Model)
+	if provider == "" || model == "" {
+		httpx.WriteError(w, http.StatusBadRequest, "provider and model are required")
+		return
+	}
+
+	if err := h.defaults.CatalogStore.SaveModel(r.Context(), provider, model, req.SetDefault); err != nil {
+		httpx.WriteError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	catalog := h.defaults.ResolveCatalogContext(r.Context())
+	preset, _ := FindPresetIn(catalog.Providers, provider)
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{
+		"provider":      preset.ID,
+		"models":        preset.Models,
+		"default_model": preset.DefaultModel,
+	})
+}
+
+func (h *Handler) handleDeleteModel(w http.ResponseWriter, r *http.Request) {
+	if h.defaults.CatalogStore == nil {
+		httpx.WriteError(w, http.StatusServiceUnavailable, "catalog store is not configured")
+		return
+	}
+
+	provider := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("provider")))
+	model := strings.TrimSpace(r.URL.Query().Get("model"))
+	if provider == "" || model == "" {
+		httpx.WriteError(w, http.StatusBadRequest, "provider and model are required")
+		return
+	}
+
+	if err := h.defaults.CatalogStore.DeleteModel(r.Context(), provider, model); err != nil {
+		httpx.WriteError(w, http.StatusInternalServerError, "failed to delete model")
+		return
+	}
+
+	catalog := h.defaults.ResolveCatalogContext(r.Context())
+	preset, _ := FindPresetIn(catalog.Providers, provider)
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{
+		"provider":      preset.ID,
+		"models":        preset.Models,
+		"default_model": preset.DefaultModel,
+	})
+}
+
+func (h *Handler) handleSyncModels(w http.ResponseWriter, r *http.Request) {
+	if h.defaults.CatalogStore == nil {
+		httpx.WriteError(w, http.StatusServiceUnavailable, "catalog store is not configured")
+		return
+	}
+
+	var req struct {
+		Provider string `json:"provider"`
+		BaseURL  string `json:"base_url"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid JSON payload")
+		return
+	}
+
+	cfg, preset, err := h.defaults.ResolveContext(r.Context(), ChatConfig{
+		Provider: req.Provider,
+		BaseURL:  req.BaseURL,
+		Model:    "__sync__",
+	})
+	if err != nil {
+		httpx.WriteError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	if preset.Kind != "openai_compat" {
+		httpx.WriteError(w, http.StatusBadRequest, "model sync is only supported for OpenAI-compatible providers")
+		return
+	}
+
+	fetcher := h.defaults.ModelsFetcher
+	if fetcher == nil {
+		fetcher = FetchModels
+	}
+	models, err := fetcher(r.Context(), cfg)
+	if err != nil {
+		httpx.WriteError(w, http.StatusBadGateway, err.Error())
+		return
+	}
+
+	if err := h.defaults.CatalogStore.ReplaceProviderModels(r.Context(), preset.ID, models); err != nil {
+		httpx.WriteError(w, http.StatusInternalServerError, "failed to save reloaded models")
+		return
+	}
+
+	catalog := h.defaults.ResolveCatalogContext(r.Context())
+	updated, _ := FindPresetIn(catalog.Providers, preset.ID)
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{
+		"provider":      updated.ID,
+		"models":        updated.Models,
+		"default_model": updated.DefaultModel,
 	})
 }
 
