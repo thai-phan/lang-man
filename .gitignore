@@ -22,9 +22,11 @@ backend/data/*.db
 backend/data/*.db-wal
 backend/data/*.db-shm
 
-# Environment variables
+# Environment variables & local secrets
 .env
 .env.*
+config.local.json
+backend/config.local.json
 
 # Logs
 *.log

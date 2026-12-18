@@ -1,0 +1,6 @@
+import type { AnalyticMode } from '../workspace/types';
+
+export type Tab = 'translate' | 'flashcards' | 'quiz' | 'library' | 'words';
+export type Theme = 'dark' | 'light';
+
+export type { AnalyticMode };

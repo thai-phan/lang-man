@@ -1,0 +1,90 @@
+{
+  "default_provider": "amd",
+  "default_model": "DeepSeek-V4-Flash",
+  "providers": [
+    {
+      "id": "mymemory",
+      "name": "MyMemory (Free, No Key)",
+      "kind": "mymemory",
+      "base_url": "https://api.mymemory.translated.net",
+      "default_model": "mymemory-en-vi",
+      "models": ["mymemory-en-vi"],
+      "requires_key": false
+    },
+    {
+      "id": "amd",
+      "name": "AMD Token Lab",
+      "kind": "openai_compat",
+      "base_url": "https://api.tokenlab.amd.com/v1",
+      "default_model": "DeepSeek-V4-Flash",
+      "models": [
+        "DeepSeek-V4-Flash",
+        "Clef",
+        "DeepSeek-V3.2",
+        "Llama-3.3-70B-Instruct",
+        "Qwen3-32B"
+      ],
+      "requires_key": true
+    },
+    {
+      "id": "openai",
+      "name": "OpenAI",
+      "kind": "openai_compat",
+      "base_url": "https://api.openai.com/v1",
+      "default_model": "gpt-4o-mini",
+      "models": [
+        "gpt-4o-mini",
+        "gpt-4.1-mini",
+        "gpt-4o"
+      ],
+      "requires_key": true
+    },
+    {
+      "id": "openrouter",
+      "name": "OpenRouter",
+      "kind": "openai_compat",
+      "base_url": "https://openrouter.ai/api/v1",
+      "default_model": "deepseek/deepseek-chat",
+      "models": [
+        "deepseek/deepseek-chat",
+        "google/gemini-2.5-flash",
+        "anthropic/claude-3.5-haiku"
+      ],
+      "requires_key": true
+    },
+    {
+      "id": "gemini",
+      "name": "Google Gemini (OpenAI Compat)",
+      "kind": "openai_compat",
+      "base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
+      "default_model": "gemini-2.5-flash",
+      "models": [
+        "gemini-2.5-flash",
+        "gemini-2.5-pro"
+      ],
+      "requires_key": true
+    },
+    {
+      "id": "ollama",
+      "name": "Ollama (Local)",
+      "kind": "openai_compat",
+      "base_url": "http://localhost:11434/v1",
+      "default_model": "llama3.2",
+      "models": [
+        "llama3.2",
+        "qwen2.5",
+        "gemma3"
+      ],
+      "requires_key": false
+    },
+    {
+      "id": "custom",
+      "name": "Custom (OpenAI-Compatible)",
+      "kind": "openai_compat",
+      "base_url": "",
+      "default_model": "",
+      "models": [],
+      "requires_key": false
+    }
+  ]
+}

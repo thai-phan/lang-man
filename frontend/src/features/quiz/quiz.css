@@ -1,0 +1,41 @@
+.quiz-card {
+  max-width: 720px;
+  margin: 0 auto;
+  background: var(--bg-alt);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  padding: var(--s3);
+}
+
+.quiz-options {
+  display: grid;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.quiz-option {
+  text-align: left;
+  min-height: 44px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  cursor: pointer;
+  font-size: 0.96rem;
+  transition: border-color 200ms var(--ease), transform 200ms var(--ease);
+}
+
+.quiz-option:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.quiz-option.correct {
+  border-color: var(--success-text);
+  color: var(--success-text);
+  font-weight: 600;
+}
+
+.quiz-option.wrong {
+  border-color: var(--danger-text);
+  color: var(--danger-text);
+}

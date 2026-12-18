@@ -1,24 +1,37 @@
-# Kiến trúc dự án LangMan
+# Kiến trúc Modular — LangMan
 
 ## Tổng quan
-**LangMan** là ứng dụng học thành ngữ (idiom) tiếng Anh Mỹ sử dụng:
-- **Frontend**: React + TypeScript + Vite (`frontend/`), dev server chạy trên port `3000`, hỗ trợ chuyển đổi giao diện Sáng / Tối (`Light` / `Dark`).
-- **Backend**: Go (`backend/`), HTTP server (`net/http`) chạy trên port `8080`.
-- **Database**: SQLite (`backend/data/idioms.db`) thông qua driver pure-Go `modernc.org/sqlite`.
+**LangMan** áp dụng kiến trúc **Feature-Based Modular Architecture** đồng bộ ở cả Backend (Go) và Frontend (React + TypeScript + Vite), đồng thời được index bằng **CodeGraph (`@colbymchenry/codegraph`)**.
 
-## Cấu trúc thư mục
-- `backend/cmd/server/main.go`: Entrypoint khởi tạo DB, đăng ký API routes, CORS middleware và phục vụ static build (`frontend/dist`).
-- `backend/internal/db/db.go`: Kết nối SQLite, chạy migration bảng `idioms` & `user_progress`, và seed sẵn 30 thành ngữ tiếng Anh Mỹ.
-- `backend/internal/handlers/api.go`: Xử lý REST API và thuật toán lặp lại ngắt quãng (SM-2).
-- `backend/internal/models/idiom.go`: Định nghĩa các struct dữ liệu.
-- `frontend/src/App.tsx`: Shell chính, quản lý tab (`Flashcards`, `Quiz`, `Library`) và theme (`dark` / `light`).
-- `frontend/src/components/`: `FlashcardDeck.tsx`, `QuizMode.tsx`, `LibraryView.tsx`.
+---
 
-## API Endpoints chính
-- `GET /api/health` — Kiểm tra kết nối database.
-- `GET /api/stats` — Thống kê tổng số thành ngữ, đã thuộc (`mastered`), đang học (`learning`), đến hạn ôn (`due`), độ chính xác.
-- `GET /api/idioms` — Lấy danh sách thành ngữ (hỗ trợ lọc `category`, `difficulty`, `status`, `favorite`, `due`, `q`).
-- `POST /api/idioms` — Thêm thành ngữ mới.
-- `POST /api/idioms/{id}/favorite` — Bật/tắt yêu thích.
-- `POST /api/idioms/{id}/review` — Ghi nhận kết quả ôn tập (`again`, `hard`, `good`, `easy`) theo SM-2.
-- `GET /api/quiz` — Sinh câu hỏi trắc nghiệm 4 lựa chọn (`count`, `category`).
+## 1. Backend Modular Architecture (`backend/`)
+- `cmd/server/main.go`: Entrypoint mỏng — nạp cấu hình, mở kết nối SQLite và khởi chạy `server.New`.
+- `internal/config/`: Đọc biến môi trường (`PORT`, `DB_PATH`, `STATIC_DIR`).
+- `internal/db/`: Mở kết nối SQLite (`modernc.org/sqlite`), chạy migration (`migrate.go`) và seed dữ liệu (`seed_data.go`).
+- `internal/httpx/`: Helper HTTP dùng chung (`WriteJSON`, `WriteError`, `CORSMiddleware`).
+- `internal/idiom/`: Module domain thành ngữ (`model.go`, `repository.go`, `service.go`, `srs.go` thuật toán SM-2, `handler.go`, `srs_test.go`).
+- `internal/phonetics/`: Module phiên âm Phonetic Respelling & IPA (`model.go`, `dictionary.go`, `source.go`, `respelling.go`, `service.go`, `handler.go`, `respelling_test.go`).
+- `internal/quiz/`: Module sinh bài trắc nghiệm (`model.go`, `service.go`, `handler.go`, `service_test.go`).
+- `internal/translate/`: Module dịch Anh → Việt (`model.go`, `service.go`, `mymemory.go`, `handler.go`, `service_test.go`).
+- `internal/server/`: Composition root gắn kết toàn bộ feature handlers vào `http.ServeMux` (`server.go`, `server_test.go`).
+
+---
+
+## 2. Frontend Modular Architecture (`frontend/src/`)
+- `shared/` — Hạ tầng dùng chung không phụ thuộc domain:
+  - `api/client.ts`: Typed HTTP wrapper `request<T>`.
+  - `hooks/useLocalStorage.ts`: Hook đồng bộ state với `localStorage`.
+  - `styles/tokens.css`, `styles/ui.css`: Design tokens (phẳng, nền đặc theo `apple.com`) và các UI primitives dùng chung.
+- `features/` — Các module tính năng độc lập (mỗi module tự đóng gói `types.ts`, `api.ts`, `hooks/`, `components/`, `*.css`, `index.ts`):
+  - `features/layout/`: `Sidebar`, `StatsGrid`, `SettingsModal`, `useSettings`, `layout.css`.
+  - `features/workspace/`: `TranslateWorkspace`, `SourcePanel`, `AnalyticPanel`, `useWorkspaceAnalysis`, `workspace.css`.
+  - `features/idioms/`: `FlashcardDeck`, `LibraryView`, `CreateIdiomModal`, `useIdioms`, `idioms.css`.
+  - `features/quiz/`: `QuizMode`, `fetchQuiz`, `quiz.css`.
+- `App.tsx` & `index.css`: Composition root mỏng kết nối các feature modules.
+
+---
+
+## 3. CodeGraph Intelligence
+- `.codegraph/.gitignore`: Đánh dấu dự án sử dụng CodeGraph (giữ `codegraph.db*` ở local).
+- `.agents/rules/codegraph.md`: Hướng dẫn agent ưu tiên truy vấn đồ thị mã nguồn qua MCP tool `codegraph_explore` (hoặc CLI `codegraph explore`).

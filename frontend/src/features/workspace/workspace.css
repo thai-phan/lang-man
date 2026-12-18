@@ -1,0 +1,167 @@
+.translate-workspace {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.translate-grid {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  width: 100%;
+}
+
+.translate-box {
+  background: var(--bg-alt);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  min-height: 440px;
+  height: 100%;
+}
+
+.translate-box-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.translate-textarea {
+  flex: 1;
+  width: 100%;
+  min-height: 240px;
+  margin: 10px 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  resize: vertical;
+  font-size: var(--body);
+  line-height: 1.55;
+  max-width: 70ch;
+}
+
+.translate-output {
+  flex: 1;
+  min-height: 240px;
+  margin: 10px 0;
+  font-size: var(--body);
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-width: 70ch;
+}
+
+.phonic-panel-body {
+  max-width: none;
+  white-space: normal;
+  overflow-y: auto;
+}
+
+.translate-box-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.phonetic-strip {
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.phonetic-strip-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.75rem;
+  color: var(--text-2);
+  margin-bottom: 10px;
+}
+
+.phonetic-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.phonetic-line-block {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.phonetic-line-block:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.phonetic-words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 6px;
+}
+
+.phonetic-word-chip {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 9px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg-alt);
+}
+
+.pw-en {
+  font-size: 0.94rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.pw-respelling-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 3px;
+  margin-top: 3px;
+}
+
+.pw-respelling {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--link);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  padding: 1px 7px;
+  border-radius: 6px;
+}
+
+.pw-ipa {
+  font-size: 0.72rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  color: var(--text-2);
+  margin-top: 2px;
+}
+
+@media (max-width: 900px) {
+  .translate-workspace {
+    flex-direction: column;
+  }
+  .translate-grid {
+    grid-template-columns: 1fr;
+  }
+}

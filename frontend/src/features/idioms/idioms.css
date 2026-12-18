@@ -1,0 +1,166 @@
+.flashcard-stage {
+  perspective: 1200px;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.flashcard {
+  position: relative;
+  width: 100%;
+  min-height: 360px;
+  transform-style: preserve-3d;
+  transition: transform 450ms var(--ease);
+  cursor: pointer;
+}
+
+.flashcard.flipped {
+  transform: rotateY(180deg);
+}
+
+.flashcard-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  background: var(--bg-alt);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  padding: var(--s3);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.flashcard-back {
+  transform: rotateY(180deg);
+  cursor: default;
+}
+
+.phrase-center {
+  text-align: center;
+  padding: var(--s3) 12px;
+}
+
+.phrase-title {
+  font-size: var(--h2);
+  font-weight: 700;
+  margin: 0 0 14px;
+}
+
+.back-content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 12px 0;
+}
+
+.meaning-vi {
+  font-size: var(--h3);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.meaning-en {
+  font-size: var(--body);
+  color: var(--text-2);
+  max-width: 70ch;
+}
+
+.example-box {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  padding: 12px 14px;
+  border-radius: 12px;
+}
+
+.example-en {
+  font-size: 0.96rem;
+  margin-bottom: 4px;
+}
+
+.example-vi {
+  font-size: var(--small);
+  color: var(--text-2);
+}
+
+.meta-note {
+  font-size: var(--small);
+  color: var(--text-2);
+}
+
+.srs-actions {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  max-width: 720px;
+  margin: 18px auto 0;
+}
+
+.srs-btn {
+  min-height: 52px;
+  padding: 10px 12px;
+  border-radius: var(--r-control);
+  border: 1px solid var(--line);
+  background: var(--bg-alt);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-weight: 600;
+  transition: border-color 200ms var(--ease), transform 200ms var(--ease);
+}
+
+.srs-btn:hover {
+  transform: scale(1.02);
+  border-color: var(--accent);
+}
+
+.srs-btn span {
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--text-2);
+}
+
+.srs-again:hover { border-color: var(--danger-text); color: var(--danger-text); }
+.srs-hard:hover { border-color: var(--warning-text); color: var(--warning-text); }
+.srs-good:hover { border-color: var(--accent); color: var(--accent); }
+.srs-easy:hover { border-color: var(--success-text); color: var(--success-text); }
+
+.library-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: var(--s2);
+}
+
+.idiom-card {
+  background: var(--bg-alt);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: transform 250ms var(--ease);
+}
+
+.idiom-card:hover {
+  transform: scale(1.02);
+}
+
+.idiom-card h3 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.idiom-meaning-vi {
+  font-weight: 600;
+  color: var(--text);
+  font-size: 0.96rem;
+}
+
+@media (max-width: 640px) {
+  .srs-actions {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

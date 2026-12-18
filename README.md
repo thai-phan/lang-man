@@ -14,7 +14,7 @@
 cd backend
 go run ./cmd/server
 ```
-Backend chạy tại `http://localhost:8080` và tự động tạo SQLite database tại `backend/data/idioms.db` kèm 30 thành ngữ tiếng Anh Mỹ phổ biến.
+Backend chạy tại `http://localhost:8080` và tự động tạo SQLite database tại `backend/data/langman.db` kèm 30 thành ngữ tiếng Anh Mỹ phổ biến.
 
 ### 2. Chạy Frontend (React + TypeScript + Vite)
 ```bash
