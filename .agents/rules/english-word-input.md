@@ -33,4 +33,7 @@ Always skip dictionary entries matching any of the following:
   - `service mark`
   - `collective mark`
   - `certification mark`
+- **Inflected forms (keep base/root form only)**:
+  - Do not add plural or past-tense inflections (`-s`, `-es`, `-ed`) as separate entries when the base form exists.
+  - Exclude entries whose POS contains `plural` or `past` (e.g. `noun plural`, `verb past`, `pronoun plural`), or whose definition starts with `plural of `, `past tense of `, `past participle of `, `past of `, `simple past `, or `third-person singular`.
 - **Non-American dialect pronunciation variants**: Filter out `Britain`, `British`, `Canad`, `Scottish`, `Australian`, `Irish` variants when selecting primary US pronunciations.

@@ -31,7 +31,8 @@ EXCLUDED_POS = set(_RULES.get("excluded_pos", [
     "collective mark",
     "certification mark",
 ]))
-EXCLUDED_DEF_PREFIXES = tuple(_RULES.get("excluded_definition_prefixes", ["See "]))
+EXCLUDED_DEF_PREFIXES = tuple(p.lower() for p in _RULES.get("excluded_definition_prefixes", ["See ", "plural of ", "past tense of ", "past participle of ", "past of ", "simple past ", "third-person singular"]))
+EXCLUDED_POS_SUBSTRINGS = tuple(s.lower() for s in _RULES.get("excluded_pos_substrings", ["plural", "past"]))
 
 AHD_POS_MAP = {
     "n.": "noun",
@@ -149,7 +150,7 @@ def ipa_to_respelling(ipa: str) -> str:
 def parse_oxford(raw: str) -> tuple[str, str, str, list[str]] | None:
     m_pos = RE_ORANGE_POS.search(raw)
     pos = clean_text(m_pos.group(1)).lower() if m_pos else ""
-    if not pos or pos in EXCLUDED_POS:
+    if not pos or pos in EXCLUDED_POS or any(sub in pos for sub in EXCLUDED_POS_SUBSTRINGS):
         return None
 
     m_ipa = RE_OXFORD_NAME_IPA.search(raw) or RE_OXFORD_BRE_IPA.search(raw)
@@ -177,7 +178,7 @@ def parse_oxford(raw: str) -> tuple[str, str, str, list[str]] | None:
 def parse_cambridge(raw: str) -> tuple[str, str, str, list[str]] | None:
     m_pos = RE_ORANGE_POS.search(raw)
     pos = clean_text(m_pos.group(1)).lower() if m_pos else ""
-    if not pos or pos in EXCLUDED_POS:
+    if not pos or pos in EXCLUDED_POS or any(sub in pos for sub in EXCLUDED_POS_SUBSTRINGS):
         return None
 
     m_ipa = RE_CAMB_US_IPA.search(raw)
@@ -210,7 +211,7 @@ def parse_ahd(raw: str) -> tuple[str, str, str, list[str]] | None:
     m_pos = RE_AHD_POS.search(raw)
     raw_pos = clean_text(m_pos.group(1)).lower() if m_pos else ""
     pos = AHD_POS_MAP.get(raw_pos, raw_pos)
-    if not pos or pos in EXCLUDED_POS:
+    if not pos or pos in EXCLUDED_POS or any(sub in pos for sub in EXCLUDED_POS_SUBSTRINGS):
         return None
 
     m_pron = RE_AHD_PRON.search(raw)
@@ -274,7 +275,7 @@ def import_dict(conn: sqlite3.Connection, folder_name: str, source_name: str, pa
         seen.add(word)
         pos, pron, resp, defs = parsed
         primary_def = defs[0] if defs else ""
-        if primary_def.startswith(EXCLUDED_DEF_PREFIXES):
+        if primary_def.lower().startswith(EXCLUDED_DEF_PREFIXES):
             continue
         vocab_rows.append(
             (word, pos, resp, pron, primary_def, json.dumps(defs, ensure_ascii=False), source_name)

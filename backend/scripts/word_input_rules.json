@@ -2,8 +2,19 @@
   "word_regex": "^[a-z][a-z'-]*$",
   "require_lowercase_headword": true,
   "require_non_empty_pos": true,
+  "exclude_inflections": true,
+  "excluded_pos_substrings": [
+    "plural",
+    "past"
+  ],
   "excluded_definition_prefixes": [
-    "See "
+    "See ",
+    "plural of ",
+    "past tense of ",
+    "past participle of ",
+    "past of ",
+    "simple past ",
+    "third-person singular"
   ],
   "excluded_pos": [
     "geographical name",

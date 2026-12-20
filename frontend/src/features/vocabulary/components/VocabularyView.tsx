@@ -272,6 +272,7 @@ export function VocabularyView({ aiConfig }: { aiConfig?: AIConfig }) {
             <option value="oxford-8">Oxford 8th</option>
             <option value="cambridge-3">Cambridge 3rd</option>
             <option value="american-heritage-4">American Heritage 4th</option>
+            <option value="words.txt">words.txt</option>
           </select>
 
           <select

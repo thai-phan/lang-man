@@ -42,7 +42,8 @@ EXCLUDED_POS = set(_RULES.get("excluded_pos", [
     "collective mark",
     "certification mark",
 ]))
-EXCLUDED_DEF_PREFIXES = tuple(_RULES.get("excluded_definition_prefixes", ["See "]))
+EXCLUDED_DEF_PREFIXES = tuple(p.lower() for p in _RULES.get("excluded_definition_prefixes", ["See ", "plural of ", "past tense of ", "past participle of ", "past of ", "simple past ", "third-person singular"]))
+EXCLUDED_POS_SUBSTRINGS = tuple(s.lower() for s in _RULES.get("excluded_pos_substrings", ["plural", "past"]))
 
 
 def clean_text(raw: str) -> str:
@@ -71,7 +72,8 @@ def parse_entry(word: str, raw: str) -> tuple[str, str, str, str, str, str, str]
 
     pos_m = POS_RE.search(raw)
     pos = clean_text(pos_m.group(1)) if pos_m else ""
-    if not pos or pos.lower() in EXCLUDED_POS:
+    pos_low = pos.lower()
+    if not pos or pos_low in EXCLUDED_POS or any(sub in pos_low for sub in EXCLUDED_POS_SUBSTRINGS):
         return None
 
     etym_m = ETYM_RE.search(raw)
@@ -81,7 +83,7 @@ def parse_entry(word: str, raw: str) -> tuple[str, str, str, str, str, str, str]
     wdate = clean_text(date_m.group(1)) if date_m else ""
 
     primary_def = defs[0] if defs else ""
-    if primary_def.startswith(EXCLUDED_DEF_PREFIXES):
+    if primary_def.lower().startswith(EXCLUDED_DEF_PREFIXES):
         return None
     return (
         word,
