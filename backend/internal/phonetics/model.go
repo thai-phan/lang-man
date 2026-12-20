@@ -39,3 +39,13 @@ type SavedWord struct {
 	Source      string   `json:"source"`
 	UpdatedAt   string   `json:"updated_at"`
 }
+
+// SavedWordsPage represents a paginated response from GET /api/phonetics.
+type SavedWordsPage struct {
+	Items      []SavedWord `json:"items"`
+	Total      int         `json:"total"`
+	Page       int         `json:"page"`
+	PageSize   int         `json:"page_size"`
+	TotalPages int         `json:"total_pages"`
+	Sources    []string    `json:"sources"`
+}

@@ -1,9 +1,9 @@
 import {
   AudioLines,
+  BookMarked,
   BookOpen,
   BrainCircuit,
   Cpu,
-  Database,
   Languages,
   Layers,
   PanelLeftClose,
@@ -114,12 +114,12 @@ export function Sidebar({
           </button>
           <button
             type="button"
-            className={`nav-item ${tab === 'words' ? 'active' : ''}`}
-            onClick={() => onTabChange('words')}
-            title="Saved Words"
+            className={`nav-item ${tab === 'vocabulary' ? 'active' : ''}`}
+            onClick={() => onTabChange('vocabulary')}
+            title="Vocabulary"
           >
-            <Database size={18} />
-            {!collapsed && <span>Saved Words</span>}
+            <BookMarked size={18} />
+            {!collapsed && <span>Vocabulary</span>}
           </button>
           <button
             type="button"

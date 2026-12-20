@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"lang-man/internal/httpx"
@@ -22,6 +23,7 @@ func NewHandler(svc *Service) *Handler {
 func (h *Handler) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/pronounce", h.handlePronounce)
 	mux.HandleFunc("GET /api/phonetics", h.handleList)
+	mux.HandleFunc("GET /api/dictionary/sample", h.handleDictionarySample)
 	mux.HandleFunc("DELETE /api/phonetics/{word}", h.handleDelete)
 }
 
@@ -59,6 +61,18 @@ func (h *Handler) handlePronounce(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) handleList(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
+	if q.Has("page") || q.Has("page_size") {
+		page, _ := strconv.Atoi(q.Get("page"))
+		pageSize, _ := strconv.Atoi(q.Get("page_size"))
+		res, err := h.svc.ListSavedWordsPage(r.Context(), q.Get("q"), q.Get("source"), page, pageSize)
+		if err != nil {
+			httpx.WriteError(w, http.StatusInternalServerError, "failed to load saved words")
+			return
+		}
+		httpx.WriteJSON(w, http.StatusOK, res)
+		return
+	}
+
 	items, err := h.svc.ListSavedWords(r.Context(), q.Get("q"), q.Get("source"))
 	if err != nil {
 		httpx.WriteError(w, http.StatusInternalServerError, "failed to load saved words")
@@ -78,4 +92,19 @@ func (h *Handler) handleDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, map[string]string{"deleted": word})
+}
+
+func (h *Handler) handleDictionarySample(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	count, _ := strconv.Atoi(q.Get("count"))
+	if count <= 0 {
+		count = 10
+	}
+	offset, _ := strconv.Atoi(q.Get("offset"))
+	entries, err := SampleStarDictEntries(q.Get("q"), offset, count)
+	if err != nil {
+		httpx.WriteError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, entries)
 }

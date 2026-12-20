@@ -18,7 +18,7 @@
 .text-input {
   background: var(--bg);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--r-input);
   min-height: 44px;
   padding: 8px 14px;
   font-size: var(--small);
@@ -231,11 +231,30 @@
   gap: 10px;
 }
 
+.btn-link {
+  background: transparent;
+  border-color: transparent;
+  color: var(--link);
+  padding-inline: 8px;
+}
+
+.btn-link::after {
+  content: '\203A';
+  font-size: 1.1em;
+}
+
+.btn-link:hover:not(:disabled) {
+  background: transparent;
+  border-color: transparent;
+  text-decoration: underline;
+  color: var(--link);
+}
+
 .empty-state {
   text-align: center;
   padding: var(--s4) 20px;
   background: var(--bg-alt);
-  border: 1px solid var(--line);
+  border: none;
   border-radius: var(--r-card);
   color: var(--text-2);
 }
@@ -248,7 +267,7 @@
 }
 
 .component-tag {
-  display: inline-flex;
+  display: none !important;
   align-items: center;
   padding: 2px 8px;
   border-radius: 6px;

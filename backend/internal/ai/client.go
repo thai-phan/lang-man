@@ -264,10 +264,16 @@ func CallChatCompletions(ctx context.Context, cfg ChatConfig, systemPrompt, user
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		var errWrap struct {
 			Error struct {
-				Message string `json:"message"`
+				Message  string `json:"message"`
+				Metadata struct {
+					Raw string `json:"raw"`
+				} `json:"metadata"`
 			} `json:"error"`
 		}
 		if json.Unmarshal(respBytes, &errWrap) == nil && errWrap.Error.Message != "" {
+			if raw := strings.TrimSpace(errWrap.Error.Metadata.Raw); raw != "" {
+				return "", fmt.Errorf("%s (%d): %s — %s", cfg.Provider, resp.StatusCode, errWrap.Error.Message, raw)
+			}
 			return "", fmt.Errorf("%s (%d): %s", cfg.Provider, resp.StatusCode, errWrap.Error.Message)
 		}
 		return "", fmt.Errorf("%s returned status %d", cfg.Provider, resp.StatusCode)

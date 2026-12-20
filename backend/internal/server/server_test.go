@@ -133,6 +133,68 @@ func TestListStatsReviewAndQuiz(t *testing.T) {
 	}
 }
 
+func TestVocabularyEndpoints(t *testing.T) {
+	h := setupTestServer(t, server.Options{})
+
+	// List
+	listReq := httptest.NewRequest(http.MethodGet, "/api/vocabulary?q=equivocate", nil)
+	listRec := httptest.NewRecorder()
+	h.ServeHTTP(listRec, listReq)
+	if listRec.Code != http.StatusOK {
+		t.Fatalf("expected 200 on GET /api/vocabulary, got %d: %s", listRec.Code, listRec.Body.String())
+	}
+	var listResp struct {
+		Words []struct {
+			Word       string `json:"word"`
+			Definition string `json:"definition"`
+		} `json:"words"`
+		HasMore bool `json:"has_more"`
+	}
+	if err := json.NewDecoder(listRec.Body).Decode(&listResp); err != nil {
+		t.Fatalf("decode vocabulary list: %v", err)
+	}
+	if len(listResp.Words) == 0 || listResp.Words[0].Word != "equivocate" {
+		t.Fatalf("expected equivocate in vocabulary search, got %+v", listResp)
+	}
+
+	// Detail with etymology and examples
+	detailReq := httptest.NewRequest(http.MethodGet, "/api/vocabulary/equivocate", nil)
+	detailRec := httptest.NewRecorder()
+	h.ServeHTTP(detailRec, detailReq)
+	if detailRec.Code != http.StatusOK {
+		t.Fatalf("expected 200 on GET detail, got %d: %s", detailRec.Code, detailRec.Body.String())
+	}
+	var detail struct {
+		Word       string `json:"word"`
+		Definition string `json:"definition"`
+		Etymology  string `json:"etymology"`
+		Examples   []struct {
+			Text string `json:"text"`
+			Type string `json:"type"`
+		} `json:"examples"`
+	}
+	if err := json.NewDecoder(detailRec.Body).Decode(&detail); err != nil {
+		t.Fatalf("decode vocabulary detail: %v", err)
+	}
+	if detail.Word != "equivocate" || detail.Definition == "" || detail.Etymology == "" || len(detail.Examples) == 0 {
+		t.Fatalf("expected complete vocabulary detail, got %+v", detail)
+	}
+
+	// Chapters & stats
+	chReq := httptest.NewRequest(http.MethodGet, "/api/vocabulary/chapters", nil)
+	chRec := httptest.NewRecorder()
+	h.ServeHTTP(chRec, chReq)
+	if chRec.Code != http.StatusOK {
+		t.Fatalf("expected 200 on chapters, got %d", chRec.Code)
+	}
+	statsReq := httptest.NewRequest(http.MethodGet, "/api/vocabulary/stats", nil)
+	statsRec := httptest.NewRecorder()
+	h.ServeHTTP(statsRec, statsReq)
+	if statsRec.Code != http.StatusOK {
+		t.Fatalf("expected 200 on stats, got %d", statsRec.Code)
+	}
+}
+
 func TestTranslateAndDetectIdioms(t *testing.T) {
 	h := setupTestServer(t, server.Options{
 		AIDefaults: ai.ServerDefaults{Provider: "mymemory"},
@@ -151,7 +213,7 @@ func TestTranslateAndDetectIdioms(t *testing.T) {
 	}
 
 	var resp struct {
-		TranslatedText string                     `json:"translated_text"`
+		TranslatedText string                    `json:"translated_text"`
 		DetectedIdioms []idiom.IdiomWithProgress `json:"detected_idioms"`
 	}
 	if err := json.NewDecoder(rec.Body).Decode(&resp); err != nil {
@@ -256,7 +318,7 @@ func TestAIProviderTranslateAndPhonics(t *testing.T) {
 		t.Fatalf("expected default amd/DeepSeek-V4-Flash, got %s/%s", provResp.DefaultProvider, provResp.DefaultModel)
 	}
 
-	// 2. Save AMD API key on backend only (stored in config file)
+	// 2. Save AMD API key to SQLite.
 	saveBody := bytes.NewBufferString(`{"provider":"amd","api_key":"backend-only-secret-1234"}`)
 	saveReq := httptest.NewRequest(http.MethodPost, "/api/providers/key", saveBody)
 	saveRec := httptest.NewRecorder()
@@ -264,8 +326,15 @@ func TestAIProviderTranslateAndPhonics(t *testing.T) {
 	if saveRec.Code != http.StatusOK {
 		t.Fatalf("expected 200 saving backend key, got %d: %s", saveRec.Code, saveRec.Body.String())
 	}
+	var savedKey string
+	if err := conn.QueryRow(`SELECT api_key FROM ai_provider_keys WHERE provider_id = 'amd'`).Scan(&savedKey); err != nil {
+		t.Fatalf("query saved API key: %v", err)
+	}
+	if savedKey != "backend-only-secret-1234" {
+		t.Fatalf("expected API key persisted in SQLite, got %q", savedKey)
+	}
 
-	// 2b. Save active model config to backend JSON (config.local.json)
+	// 2b. Save active model config to backend JSON (config.local.json).
 	cfgBody := bytes.NewBufferString(`{"provider":"amd","model":"DeepSeek-V4-Flash","base_url":"https://api.tokenlab.amd.com/v1","use_ai_for_phonics":true}`)
 	cfgReq := httptest.NewRequest(http.MethodPut, "/api/providers/config", cfgBody)
 	cfgRec := httptest.NewRecorder()

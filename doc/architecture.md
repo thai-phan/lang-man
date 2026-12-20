@@ -9,10 +9,12 @@
 - `cmd/server/main.go`: Entrypoint mỏng — nạp cấu hình, mở kết nối SQLite và khởi chạy `server.New`.
 - `internal/config/`: Đọc biến môi trường (`PORT`, `DB_PATH`, `STATIC_DIR`).
 - `internal/db/`: Mở kết nối SQLite (`modernc.org/sqlite`), chạy migration (`migrate.go`) và seed dữ liệu (`seed_data.go`).
+- API keys của AI provider được lưu trong bảng `ai_provider_keys` của SQLite; cấu hình model đang hoạt động vẫn được lưu trong `backend/config.local.json`.
 - `internal/httpx/`: Helper HTTP dùng chung (`WriteJSON`, `WriteError`, `CORSMiddleware`).
 - `internal/idiom/`: Module domain thành ngữ (`model.go`, `repository.go`, `service.go`, `srs.go` thuật toán SM-2, `handler.go`, `srs_test.go`).
 - `internal/phonetics/`: Module phiên âm Phonetic Respelling & IPA (`model.go`, `dictionary.go`, `source.go`, `respelling.go`, `service.go`, `handler.go`, `respelling_test.go`).
 - `internal/quiz/`: Module sinh bài trắc nghiệm (`model.go`, `service.go`, `handler.go`, `service_test.go`).
+- `internal/vocabulary/`: Module từ vựng Word Power Made Easy (`model.go`, `repository.go`, `handler.go`) — API `/api/vocabulary`, seed từ `internal/db/vocab_seed.json` (974 từ kèm respelling, definition, etymology, examples).
 - `internal/translate/`: Module dịch Anh → Việt (`model.go`, `service.go`, `mymemory.go`, `handler.go`, `service_test.go`).
 - `internal/server/`: Composition root gắn kết toàn bộ feature handlers vào `http.ServeMux` (`server.go`, `server_test.go`).
 
@@ -28,6 +30,7 @@
   - `features/workspace/`: `TranslateWorkspace`, `SourcePanel`, `AnalyticPanel`, `useWorkspaceAnalysis`, `workspace.css`.
   - `features/idioms/`: `FlashcardDeck`, `LibraryView`, `CreateIdiomModal`, `useIdioms`, `idioms.css`.
   - `features/quiz/`: `QuizMode`, `fetchQuiz`, `quiz.css`.
+  - `features/vocabulary/`: `VocabularyView`, `api.ts`, `vocabulary.css` — duyệt/tìm từ vựng kèm etymology & ví dụ.
 - `App.tsx` & `index.css`: Composition root mỏng kết nối các feature modules.
 
 ---

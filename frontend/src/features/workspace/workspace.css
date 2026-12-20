@@ -16,7 +16,7 @@
 
 .translate-box {
   background: var(--bg-alt);
-  border: 1px solid var(--line);
+  border: none;
   border-radius: var(--r-card);
   padding: 14px 16px;
   display: flex;

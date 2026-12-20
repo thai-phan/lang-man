@@ -5,4 +5,5 @@
 @import './features/quiz/quiz.css';
 @import './features/workspace/workspace.css';
 @import './features/saved-words/saved-words.css';
+@import './features/vocabulary/vocabulary.css';
 @import './features/ai/ai.css';

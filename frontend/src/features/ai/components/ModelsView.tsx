@@ -1,12 +1,13 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Check, Cpu, KeyRound, Plus, RefreshCw, Search, Star, Trash2 } from 'lucide-react';
+import { useLocalStorage } from '../../../shared/hooks/useLocalStorage';
 import type { AIConfig, ProviderPreset } from '../types';
+import { groupModels, isFreeModel } from '../utils/models';
 
 interface ModelsViewProps {
   providers: ProviderPreset[];
   activePreset: ProviderPreset;
   aiConfig: AIConfig;
-  onSelectProvider: (providerId: string) => void;
   onUpdateAIConfig: (patch: Partial<AIConfig>) => void;
   onSaveKey: (provider: string, apiKey: string) => Promise<void>;
   onRemoveKey: (provider: string) => Promise<void>;
@@ -19,7 +20,6 @@ export function ModelsView({
   providers,
   activePreset,
   aiConfig,
-  onSelectProvider,
   onUpdateAIConfig,
   onSaveKey,
   onRemoveKey,
@@ -31,6 +31,11 @@ export function ModelsView({
     aiConfig.provider || providers[0]?.id || 'amd',
   );
   const [search, setSearch] = useState('');
+  const [freeOnly, setFreeOnly] = useLocalStorage<boolean>(
+    'langman-models-free-only',
+    false,
+    (raw) => raw === 'true',
+  );
   const [newModel, setNewModel] = useState('');
   const [baseUrlDraft, setBaseUrlDraft] = useState('');
   const [keyInput, setKeyInput] = useState('');
@@ -65,20 +70,35 @@ export function ModelsView({
 
   const isLLM = selectedProvider.kind === 'openai_compat';
 
+  const freeCount = useMemo(
+    () => selectedProvider.models.filter(isFreeModel).length,
+    [selectedProvider.models],
+  );
+
   const filteredModels = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return selectedProvider.models;
-    return selectedProvider.models.filter((m) => m.toLowerCase().includes(q));
-  }, [selectedProvider.models, search]);
+    return selectedProvider.models.filter((m) => {
+      if (freeOnly && !isFreeModel(m)) return false;
+      if (q && !m.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [selectedProvider.models, search, freeOnly]);
+
+  const shouldGroup =
+    selectedProvider.id === 'openrouter' ||
+    filteredModels.some((m) => m.includes('/'));
+
+  const modelGroups = useMemo(
+    () => (shouldGroup ? groupModels(filteredModels) : [{ group: '', models: filteredModels, freeCount }]),
+    [shouldGroup, filteredModels, freeCount],
+  );
 
   const handleUseModel = (modelId: string) => {
-    if (aiConfig.provider !== selectedProvider.id) {
-      onSelectProvider(selectedProvider.id);
-    }
     onUpdateAIConfig({
       provider: selectedProvider.id,
       model: modelId,
       baseUrl: baseUrlDraft.trim() || selectedProvider.base_url,
+      useAIForPhonics: selectedProvider.kind === 'openai_compat',
     });
     setMessage(`Active model set to ${selectedProvider.name} / ${modelId}`);
     setError('');
@@ -154,7 +174,7 @@ export function ModelsView({
     try {
       await onSaveKey(selectedProvider.id, keyInput.trim());
       setKeyInput('');
-      setMessage(`Saved API key for ${selectedProvider.name} in backend/config.local.json`);
+      setMessage(`Saved API key for ${selectedProvider.name} in langman.db`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save API key');
     } finally {
@@ -188,7 +208,7 @@ export function ModelsView({
             <h2 style={{ margin: 0, fontSize: '1.2rem' }}>AI Providers &amp; Models</h2>
           </div>
           <div className="hint-text">
-            Available models are persisted in <code>langman.db</code>; active selection and API keys live in{' '}
+            Available models and API keys are persisted in <code>langman.db</code>; active selection lives in{' '}
             <code>backend/config.local.json</code>.
           </div>
         </div>
@@ -256,7 +276,7 @@ export function ModelsView({
 
           {isLLM && (
             <div className="field-label">
-              <span>API Key (backend/config.local.json)</span>
+              <span>API Key (langman.db)</span>
               <div className="toolbar-group">
                 <input
                   type="password"
@@ -350,6 +370,15 @@ export function ModelsView({
                 />
               </div>
               <span className="badge badge-category">{filteredModels.length} models</span>
+              {(selectedProvider.id === 'openrouter' || freeCount > 0) && (
+                <button
+                  type="button"
+                  className={`mode-pill ${freeOnly ? 'active' : ''}`}
+                  onClick={() => setFreeOnly((v) => !v)}
+                >
+                  Show free only ({freeCount})
+                </button>
+              )}
             </div>
 
             {isLLM && (
@@ -380,63 +409,82 @@ export function ModelsView({
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredModels.map((modelId) => {
-                    const isActive =
-                      aiConfig.provider === selectedProvider.id && aiConfig.model === modelId;
-                    const isDefault = selectedProvider.default_model === modelId;
-                    return (
-                      <tr key={modelId}>
-                        <td className="model-id-cell">{modelId}</td>
-                        <td>
-                          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                            {isActive && <span className="badge badge-mastered">Active</span>}
-                            {isDefault && <span className="badge badge-category">Default</span>}
-                            {!isActive && !isDefault && (
-                              <span style={{ color: 'var(--text-2)', fontSize: '0.78rem' }}>
-                                Available
+                  {modelGroups.map((grp) => (
+                    <Fragment key={grp.group || '_all'}>
+                      {shouldGroup && grp.group && (
+                        <tr className="model-group-row">
+                          <td colSpan={3}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                              <span>{grp.group}</span>
+                              <span>
+                                {grp.models.length} models
+                                {grp.freeCount > 0 ? ` • ${grp.freeCount} free` : ''}
                               </span>
-                            )}
-                          </div>
-                        </td>
-                        <td>
-                          <div className="model-actions">
-                            {!isActive && (
-                              <button
-                                type="button"
-                                className="btn btn-primary btn-sm"
-                                onClick={() => handleUseModel(modelId)}
-                              >
-                                <Check size={13} /> Use
-                              </button>
-                            )}
-                            {!isDefault && (
-                              <button
-                                type="button"
-                                className="btn btn-sm"
-                                disabled={busy}
-                                onClick={() => void handleSetDefault(modelId)}
-                                title="Set as default model for this provider"
-                              >
-                                <Star size={13} /> Default
-                              </button>
-                            )}
-                            {selectedProvider.models.length > 1 && (
-                              <button
-                                type="button"
-                                className="icon-btn"
-                                disabled={busy}
-                                aria-label={`Remove ${modelId}`}
-                                title={`Remove ${modelId}`}
-                                onClick={() => void handleDeleteModel(modelId)}
-                              >
-                                <Trash2 size={14} />
-                              </button>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                      {grp.models.map((modelId) => {
+                        const isActive =
+                          aiConfig.provider === selectedProvider.id && aiConfig.model === modelId;
+                        const isDefault = selectedProvider.default_model === modelId;
+                        const isFree = isFreeModel(modelId);
+                        return (
+                          <tr key={modelId}>
+                            <td className="model-id-cell">{modelId}</td>
+                            <td>
+                              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                                {isFree && <span className="badge badge-mastered">Free</span>}
+                                {isActive && <span className="badge badge-mastered">Active</span>}
+                                {isDefault && <span className="badge badge-category">Default</span>}
+                                {!isFree && !isActive && !isDefault && (
+                                  <span style={{ color: 'var(--text-2)', fontSize: '0.78rem' }}>
+                                    Available
+                                  </span>
+                                )}
+                              </div>
+                            </td>
+                            <td>
+                              <div className="model-actions">
+                                {!isActive && (
+                                  <button
+                                    type="button"
+                                    className="btn btn-primary btn-sm"
+                                    onClick={() => handleUseModel(modelId)}
+                                  >
+                                    <Check size={13} /> Use
+                                  </button>
+                                )}
+                                {!isDefault && (
+                                  <button
+                                    type="button"
+                                    className="btn btn-sm"
+                                    disabled={busy}
+                                    onClick={() => void handleSetDefault(modelId)}
+                                    title="Set as default model for this provider"
+                                  >
+                                    <Star size={13} /> Default
+                                  </button>
+                                )}
+                                {selectedProvider.models.length > 1 && (
+                                  <button
+                                    type="button"
+                                    className="icon-btn"
+                                    disabled={busy}
+                                    aria-label={`Remove ${modelId}`}
+                                    title={`Remove ${modelId}`}
+                                    onClick={() => void handleDeleteModel(modelId)}
+                                  >
+                                    <Trash2 size={14} />
+                                  </button>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </Fragment>
+                  ))}
                 </tbody>
               </table>
             </div>

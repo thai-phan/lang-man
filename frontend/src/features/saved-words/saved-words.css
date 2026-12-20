@@ -53,3 +53,12 @@
   color: var(--text-2);
   font-size: 0.82rem;
 }
+
+.saved-words-pagination {
+  margin-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}

@@ -17,10 +17,11 @@ frontend/.vite/
 *.out
 backend/bin/
 
-# SQLite database files
+# SQLite database files & raw dictionary sources
 backend/data/*.db
 backend/data/*.db-wal
 backend/data/*.db-shm
+data-source/
 
 # Environment variables & local secrets
 .env

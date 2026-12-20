@@ -2,7 +2,10 @@ package db
 
 import (
 	"database/sql"
+	"errors"
 	"fmt"
+	"os"
+	"strings"
 
 	_ "modernc.org/sqlite"
 )
@@ -28,6 +31,20 @@ func Open(dbPath string) (*sql.DB, error) {
 	if err := Seed(conn); err != nil {
 		conn.Close()
 		return nil, fmt.Errorf("seed sqlite: %w", err)
+	}
+
+	if err := SeedVocabulary(conn); err != nil {
+		conn.Close()
+		return nil, fmt.Errorf("seed vocabulary: %w", err)
+	}
+
+	if dbPath != ":memory:" && !strings.HasPrefix(dbPath, "file:") {
+		for _, path := range []string{dbPath, dbPath + "-wal", dbPath + "-shm"} {
+			if err := os.Chmod(path, 0o600); err != nil && !errors.Is(err, os.ErrNotExist) {
+				conn.Close()
+				return nil, fmt.Errorf("restrict sqlite file permissions: %w", err)
+			}
+		}
 	}
 
 	return conn, nil

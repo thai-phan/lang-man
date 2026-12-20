@@ -25,6 +25,9 @@
   --s5: 96px;
   --r-card: 24px;
   --r-control: 980px;
+  --r-input: 12px;
+  --r-tile: 12px;
+  --content-max: 100%;
   --ease: cubic-bezier(0.25, 0.1, 0.25, 1);
 
   --success-text: #1d7a36;

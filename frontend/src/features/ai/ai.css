@@ -6,7 +6,7 @@
 
 .models-header-card {
   background: var(--bg-alt);
-  border: 1px solid var(--line);
+  border: none;
   border-radius: var(--r-card);
   padding: 20px;
   display: flex;
@@ -67,7 +67,7 @@
 
 .models-panel {
   background: var(--bg-alt);
-  border: 1px solid var(--line);
+  border: none;
   border-radius: var(--r-card);
   padding: 20px;
   display: flex;
@@ -77,7 +77,7 @@
 
 .models-list-table-wrap {
   background: var(--bg);
-  border: 1px solid var(--line);
+  border: none;
   border-radius: 16px;
   overflow-x: auto;
 }
@@ -117,6 +117,16 @@
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-weight: 600;
   color: var(--text);
+}
+
+.model-group-row td {
+  background: var(--bg-alt);
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-2);
+  padding: 8px 14px;
 }
 
 .model-actions {

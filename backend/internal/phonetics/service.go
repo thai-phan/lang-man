@@ -22,6 +22,7 @@ type Cache interface {
 	Get(ctx context.Context, word string) (CachedEntry, bool)
 	Put(ctx context.Context, word string, entry CachedEntry)
 	List(ctx context.Context, search, source string) ([]SavedWord, error)
+	ListPage(ctx context.Context, search, source string, page, pageSize int) (SavedWordsPage, error)
 	Delete(ctx context.Context, word string) error
 }
 
@@ -121,6 +122,104 @@ func (c *sqliteCache) List(ctx context.Context, search, source string) ([]SavedW
 	return out, rows.Err()
 }
 
+func (c *sqliteCache) ListPage(ctx context.Context, search, source string, page, pageSize int) (SavedWordsPage, error) {
+	if page < 1 {
+		page = 1
+	}
+	if pageSize < 1 {
+		pageSize = 25
+	}
+	if pageSize > 200 {
+		pageSize = 200
+	}
+
+	var clauses []string
+	var args []any
+
+	if q := strings.TrimSpace(search); q != "" {
+		like := "%" + q + "%"
+		clauses = append(clauses, "(word LIKE ? OR phonetic LIKE ? OR respelling LIKE ?)")
+		args = append(args, like, like, like)
+	}
+	if src := strings.TrimSpace(source); src != "" && src != "All" {
+		clauses = append(clauses, "source = ?")
+		args = append(args, src)
+	}
+
+	where := ""
+	if len(clauses) > 0 {
+		where = " WHERE " + strings.Join(clauses, " AND ")
+	}
+
+	var total int
+	if err := c.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM word_phonetics`+where, args...).Scan(&total); err != nil {
+		return SavedWordsPage{}, err
+	}
+
+	totalPages := 1
+	if total > 0 {
+		totalPages = (total + pageSize - 1) / pageSize
+	}
+	if page > totalPages {
+		page = totalPages
+	}
+	offset := (page - 1) * pageSize
+
+	query := `SELECT word, phonetic, respelling, source, COALESCE(CAST(updated_at AS TEXT), '') FROM word_phonetics` +
+		where + ` ORDER BY updated_at DESC, word ASC LIMIT ? OFFSET ?`
+	pageArgs := append(append([]any{}, args...), pageSize, offset)
+
+	rows, err := c.db.QueryContext(ctx, query, pageArgs...)
+	if err != nil {
+		return SavedWordsPage{}, err
+	}
+	defer rows.Close()
+
+	items := make([]SavedWord, 0)
+	for rows.Next() {
+		var item SavedWord
+		if err := rows.Scan(&item.Word, &item.Phonetic, &item.Respelling, &item.Source, &item.UpdatedAt); err != nil {
+			return SavedWordsPage{}, err
+		}
+		item.Phonetics = DedupeStrings(strings.Split(item.Phonetic, "|"))
+		item.Respellings = DedupeStrings(strings.Split(item.Respelling, "|"))
+		if len(item.Respellings) == 0 && len(item.Phonetics) > 0 {
+			item.Respellings = buildRespellings(item.Phonetics, item.Word)
+		}
+		items = append(items, item)
+	}
+	if err := rows.Err(); err != nil {
+		return SavedWordsPage{}, err
+	}
+
+	srcRows, err := c.db.QueryContext(ctx, `SELECT DISTINCT source FROM word_phonetics WHERE source != '' ORDER BY source ASC`)
+	if err != nil {
+		return SavedWordsPage{}, err
+	}
+	defer srcRows.Close()
+
+	sources := make([]string, 0)
+	for srcRows.Next() {
+		var s string
+		if err := srcRows.Scan(&s); err != nil {
+			return SavedWordsPage{}, err
+		}
+		sources = append(sources, s)
+	}
+	if err := srcRows.Err(); err != nil {
+		return SavedWordsPage{}, err
+	}
+
+	return SavedWordsPage{
+		Items:      items,
+		Total:      total,
+		Page:       page,
+		PageSize:   pageSize,
+		TotalPages: totalPages,
+		Sources:    sources,
+	}, nil
+}
+
 func (c *sqliteCache) Delete(ctx context.Context, word string) error {
 	_, err := c.db.ExecContext(ctx, `DELETE FROM word_phonetics WHERE word = ?`, strings.ToLower(strings.TrimSpace(word)))
 	return err
@@ -129,6 +228,11 @@ func (c *sqliteCache) Delete(ctx context.Context, word string) error {
 // ListSavedWords returns persisted words from SQLite filtered by optional query/source.
 func (s *Service) ListSavedWords(ctx context.Context, search, source string) ([]SavedWord, error) {
 	return s.cache.List(ctx, search, source)
+}
+
+// ListSavedWordsPage returns a paginated slice of persisted words from SQLite.
+func (s *Service) ListSavedWordsPage(ctx context.Context, search, source string, page, pageSize int) (SavedWordsPage, error) {
+	return s.cache.ListPage(ctx, search, source, page, pageSize)
 }
 
 // DeleteSavedWord removes a word from the word_phonetics cache.

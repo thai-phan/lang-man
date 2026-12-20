@@ -8,6 +8,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"lang-man/internal/db"
 )
 
 func TestFileKeyStore(t *testing.T) {
@@ -47,6 +49,51 @@ func TestFileKeyStore(t *testing.T) {
 	}
 	if mc2, ok2 := store.GetModelConfig(ctx); !ok2 || mc2.Model != "Clef" {
 		t.Fatalf("expected model config preserved after key delete, got %+v (ok=%v)", mc2, ok2)
+	}
+}
+
+func TestSQLiteKeyStoreAndLegacyMigration(t *testing.T) {
+	ctx := context.Background()
+	configPath := filepath.Join(t.TempDir(), "config.local.json")
+	legacy := NewFileKeyStore(configPath)
+	if err := legacy.Set(ctx, " OpenAI ", " legacy-secret "); err != nil {
+		t.Fatalf("set legacy key: %v", err)
+	}
+	if err := legacy.SetModelConfig(ctx, ModelConfig{Provider: "openai", Model: "gpt-test"}); err != nil {
+		t.Fatalf("set model config: %v", err)
+	}
+
+	conn, err := db.Open(filepath.Join(t.TempDir(), "test.db"))
+	if err != nil {
+		t.Fatalf("open test db: %v", err)
+	}
+	defer conn.Close()
+
+	store := NewSQLiteKeyStore(conn, legacy)
+	if err := store.MigrateLegacyKeys(ctx, legacy); err != nil {
+		t.Fatalf("migrate legacy keys: %v", err)
+	}
+	if got, ok := store.Get(ctx, "OPENAI"); !ok || got != "legacy-secret" {
+		t.Fatalf("expected migrated key, got %q (ok=%v)", got, ok)
+	}
+	if _, ok := legacy.Get(ctx, "openai"); ok {
+		t.Fatal("expected legacy key to be removed from JSON config")
+	}
+	if cfg, ok := store.GetModelConfig(ctx); !ok || cfg.Model != "gpt-test" {
+		t.Fatalf("expected model config preserved, got %+v (ok=%v)", cfg, ok)
+	}
+
+	if err := store.Set(ctx, "openai", "new-secret"); err != nil {
+		t.Fatalf("replace key: %v", err)
+	}
+	if got, ok := store.Get(ctx, "OpenAI"); !ok || got != "new-secret" {
+		t.Fatalf("expected replacement key, got %q (ok=%v)", got, ok)
+	}
+	if err := store.Delete(ctx, "OPENAI"); err != nil {
+		t.Fatalf("delete key: %v", err)
+	}
+	if _, ok := store.Get(ctx, "openai"); ok {
+		t.Fatal("expected key to be deleted")
 	}
 }
 

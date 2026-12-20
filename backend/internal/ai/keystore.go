@@ -33,7 +33,7 @@ type fileKeyStore struct {
 	path string
 }
 
-// NewFileKeyStore stores provider API keys and active model config in a local backend JSON config file (mode 0600).
+// NewFileKeyStore stores active model config and legacy provider keys in a local JSON file (mode 0600).
 // Reading from disk on Get allows manual edits to the config file to take effect immediately.
 func NewFileKeyStore(filePath string) *fileKeyStore {
 	return &fileKeyStore{path: filePath}

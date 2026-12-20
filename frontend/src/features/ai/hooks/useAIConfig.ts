@@ -115,7 +115,9 @@ export function useAIConfig() {
         provider: providerId,
         model: target?.default_model ?? '',
         baseUrl: target?.base_url ?? '',
+        useAIForPhonics: target?.kind === 'openai_compat',
       };
+      configRef.current = next;
       setAIConfig(next);
       persistConfig(next, true);
     },
@@ -125,8 +127,12 @@ export function useAIConfig() {
   const updateAIConfig = useCallback(
     (patch: Partial<AIConfig>) => {
       const next: AIConfig = { ...configRef.current, ...patch };
+      configRef.current = next;
       setAIConfig(next);
-      const immediate = typeof patch.useAIForPhonics === 'boolean';
+      const immediate =
+        typeof patch.useAIForPhonics === 'boolean' ||
+        typeof patch.provider === 'string' ||
+        typeof patch.model === 'string';
       persistConfig(next, immediate);
     },
     [persistConfig],

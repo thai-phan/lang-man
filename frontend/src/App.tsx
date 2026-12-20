@@ -5,16 +5,27 @@ import {
   SettingsModal,
   Sidebar,
   StatsGrid,
+  useRoute,
   useSettings,
-  type Tab,
 } from './features/layout';
 import { QuizMode } from './features/quiz';
-import { SavedWordsView } from './features/saved-words';
-import { TranslateWorkspace, type AnalyticMode } from './features/workspace';
+import { VocabularyView } from './features/vocabulary';
+import { TranslateWorkspace } from './features/workspace';
+
+const PAGE_TITLES: Record<string, [string, string]> = {
+  phonics: ['Word Phonics', 'Hear and read every word clearly.'],
+  translate: ['Translate', 'Understand English in Vietnamese.'],
+  flashcards: ['Flashcards', 'Review idioms at the right moment.'],
+  quiz: ['Quiz', 'Test what you have learned.'],
+  library: ['Library', 'Every American idiom, in one place.'],
+  vocabulary: ['Vocabulary', 'Build your word power.'],
+  words: ['Saved Words', 'Your personal word collection.'],
+  dictionary: ['MW Review', 'Merriam-Webster definitions to check.'],
+  models: ['Models', 'Choose the AI behind LangMan.'],
+};
 
 export function App() {
-  const [tab, setTab] = useState<Tab>('translate');
-  const [analyticMode, setAnalyticMode] = useState<AnalyticMode>('phonics');
+  const { tab, analyticMode, navigate } = useRoute();
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   const [deckCategory, setDeckCategory] = useState('All');
@@ -27,6 +38,10 @@ export function App() {
     setSidebarCollapsed,
     autoTranslate,
     setAutoTranslate,
+    fontFamily,
+    setFontFamily,
+    fontSize,
+    setFontSize,
   } = useSettings();
 
   const {
@@ -69,16 +84,21 @@ export function App() {
     <div className="app-layout">
       <Sidebar
         tab={tab}
-        onTabChange={setTab}
+        onTabChange={(nextTab) => navigate(nextTab)}
         analyticMode={analyticMode}
-        onAnalyticModeChange={setAnalyticMode}
+        onAnalyticModeChange={(nextMode) => navigate('translate', nextMode)}
         collapsed={sidebarCollapsed}
         onToggleCollapsed={() => setSidebarCollapsed((c) => !c)}
         onOpenSettings={() => setSettingsOpen(true)}
       />
 
       <div className="main-content">
-        {tab !== 'translate' && tab !== 'words' && tab !== 'models' && stats && (
+        <header className="page-header page-enter" key={`h-${tab}-${analyticMode}`}>
+          <h2>{PAGE_TITLES[tab === 'translate' && analyticMode === 'phonics' ? 'phonics' : tab][0]}</h2>
+          <p>{PAGE_TITLES[tab === 'translate' && analyticMode === 'phonics' ? 'phonics' : tab][1]}</p>
+        </header>
+
+        {tab !== 'translate' && tab !== 'vocabulary' && tab !== 'models' && stats && (
           <StatsGrid stats={stats} />
         )}
 
@@ -92,7 +112,7 @@ export function App() {
             </button>
           </div>
         ) : (
-          <main>
+          <main className="page-enter" key={`${tab}-${analyticMode}`}>
             {tab === 'translate' && (
               <TranslateWorkspace
                 autoTranslate={autoTranslate}
@@ -125,13 +145,12 @@ export function App() {
                 onCreateIdiom={createIdiom}
               />
             )}
-            {tab === 'words' && <SavedWordsView />}
+            {tab === 'vocabulary' && <VocabularyView aiConfig={aiConfig} />}
             {tab === 'models' && (
               <ModelsView
                 providers={providers}
                 activePreset={activePreset}
                 aiConfig={aiConfig}
-                onSelectProvider={selectProvider}
                 onUpdateAIConfig={updateAIConfig}
                 onSaveKey={saveKeyOnBackend}
                 onRemoveKey={removeKeyOnBackend}
@@ -151,6 +170,10 @@ export function App() {
         onToggleAutoTranslate={() => setAutoTranslate((v) => !v)}
         theme={theme}
         onThemeChange={setTheme}
+        fontFamily={fontFamily}
+        onFontFamilyChange={setFontFamily}
+        fontSize={fontSize}
+        onFontSizeChange={setFontSize}
         providers={providers}
         activePreset={activePreset}
         aiConfig={aiConfig}

@@ -1,0 +1,35 @@
+{
+  "word_regex": "^[a-z][a-z'-]*$",
+  "require_lowercase_headword": true,
+  "require_non_empty_pos": true,
+  "excluded_definition_prefixes": [
+    "See "
+  ],
+  "excluded_pos": [
+    "geographical name",
+    "biographical name",
+    "biographical name, adjective",
+    "abbreviation",
+    "trademark",
+    "foreign term",
+    "symbol",
+    "service mark",
+    "collective mark",
+    "certification mark"
+  ],
+  "excluded_pronunciation_markers": [
+    "Britain",
+    "British",
+    "Canad",
+    "Scottish",
+    "Australian",
+    "Irish"
+  ],
+  "preferred_sources": [
+    "wordpower.md",
+    "merriam-webster-11",
+    "oxford-8",
+    "cambridge-3",
+    "american-heritage-4"
+  ]
+}

@@ -22,7 +22,7 @@
   inset: 0;
   backface-visibility: hidden;
   background: var(--bg-alt);
-  border: 1px solid var(--line);
+  border: none;
   border-radius: var(--r-card);
   padding: var(--s3);
   display: flex;
@@ -70,7 +70,7 @@
   border: 1px solid var(--line);
   border-left: 3px solid var(--accent);
   padding: 12px 14px;
-  border-radius: 12px;
+  border-radius: var(--r-tile);
 }
 
 .example-en {
@@ -135,7 +135,7 @@
 
 .idiom-card {
   background: var(--bg-alt);
-  border: 1px solid var(--line);
+  border: none;
   border-radius: var(--r-card);
   padding: 20px;
   display: flex;

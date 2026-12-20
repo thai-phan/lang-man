@@ -13,6 +13,7 @@ import (
 	"lang-man/internal/phonetics"
 	"lang-man/internal/quiz"
 	"lang-man/internal/translate"
+	"lang-man/internal/vocabulary"
 )
 
 // Options allows overriding external dependencies (useful in tests).
@@ -41,7 +42,12 @@ func New(conn *sql.DB, opts Options) http.Handler {
 		if keysFile == "" {
 			keysFile = "config.local.json"
 		}
-		opts.AIDefaults.KeyStore = ai.NewFileKeyStore(keysFile)
+		modelConfigStore := ai.NewFileKeyStore(keysFile)
+		keyStore := ai.NewSQLiteKeyStore(conn, modelConfigStore)
+		if err := keyStore.MigrateLegacyKeys(context.Background(), modelConfigStore); err != nil {
+			log.Printf("failed to migrate AI keys to sqlite: %v", err)
+		}
+		opts.AIDefaults.KeyStore = keyStore
 	}
 	if opts.AIDefaults.CatalogStore == nil && conn != nil {
 		catStore := ai.NewSQLiteCatalogStore(conn)
@@ -72,6 +78,7 @@ func New(conn *sql.DB, opts Options) http.Handler {
 	translate.NewHandler(translateSvc).RegisterRoutes(mux)
 	phonetics.NewHandler(phoneticSvc).RegisterRoutes(mux)
 	quiz.NewHandler(quizSvc).RegisterRoutes(mux)
+	vocabulary.NewHandler(vocabulary.NewRepository(conn)).RegisterRoutes(mux)
 
 	if opts.StaticDir != "" {
 		if info, err := os.Stat(opts.StaticDir); err == nil && info.IsDir() {

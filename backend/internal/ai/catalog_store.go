@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-// CatalogStore persists available providers and models in SQLite (excluding API keys).
+// CatalogStore persists available providers and models in SQLite.
 type CatalogStore interface {
 	LoadCatalog(ctx context.Context) (ProviderCatalog, error)
 	SyncDefaults(ctx context.Context, cat ProviderCatalog) error
